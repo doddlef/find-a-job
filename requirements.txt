@@ -4,3 +4,7 @@ pydantic
 psycopg[binary]
 pytest
 httpx
+python-multipart
+pypdf
+pdfplumber
+python-docx

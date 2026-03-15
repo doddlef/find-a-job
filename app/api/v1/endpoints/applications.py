@@ -1,8 +1,12 @@
 """Application workspace lifecycle endpoints."""
 
+from pathlib import Path
+
 from fastapi import APIRouter, status
+from fastapi import File, UploadFile
 from fastapi.responses import JSONResponse
 
+from app.core.config import settings
 from app.api.v1.schemas.application import (
     ApplicationCreateRequest,
     ApplicationWorkspaceDataResponse,
@@ -33,10 +37,21 @@ from app.domain.services.communication_service import communication_service
 from app.domain.services.company_intel_service import company_intel_service
 from app.domain.services.interview_prep_service import interview_prep_service
 from app.domain.services.job_description_service import job_description_service
+from app.domain.services.resume_extraction_service import (
+    ResumeExtractionError,
+    resume_extraction_service,
+)
 from app.domain.services.resume_polish_service import resume_polish_service
 from app.domain.models.enums import ArtifactType
 
 router = APIRouter(prefix="/applications", tags=["applications"])
+
+ALLOWED_RESUME_EXTENSIONS = {".pdf", ".docx"}
+ALLOWED_RESUME_MIME_TYPES = {
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+OPTIONAL_RESUME_MIME_TYPES = {"", "application/octet-stream"}
 
 
 @router.post("", response_model=ApplicationWorkspaceDataResponse, status_code=status.HTTP_201_CREATED)
@@ -79,6 +94,52 @@ async def select_application_resume(
         resume_id=payload.resume_id,
         raw_text=payload.raw_text,
         file_name=payload.file_name,
+    )
+    if workspace is None:
+        return _not_found_response(application_id)
+
+    return ApplicationWorkspaceDataResponse(
+        data=ApplicationWorkspaceResponse.model_validate(workspace.model_dump())
+    )
+
+
+@router.post("/{application_id}/resume/upload", response_model=ApplicationWorkspaceDataResponse)
+async def upload_application_resume(
+    application_id: str,
+    file: UploadFile = File(...),
+) -> ApplicationWorkspaceDataResponse | JSONResponse:
+    """Upload one resume file (PDF/DOCX) and persist metadata under workspace."""
+    if not file.filename:
+        return _bad_request_response("resume_file_missing", application_id)
+
+    extension = Path(file.filename).suffix.lower()
+    if extension not in ALLOWED_RESUME_EXTENSIONS:
+        return _bad_request_response("unsupported_resume_type", application_id)
+
+    content_type = (file.content_type or "").strip().lower()
+    if content_type not in ALLOWED_RESUME_MIME_TYPES | OPTIONAL_RESUME_MIME_TYPES:
+        return _bad_request_response("unsupported_resume_type", application_id)
+
+    content = await file.read()
+    file_size_bytes = len(content)
+    if file_size_bytes > settings.resume_upload_max_bytes:
+        return _bad_request_response("resume_file_too_large", application_id)
+
+    try:
+        extracted_text = resume_extraction_service.extract_text(content, extension=extension)
+    except ResumeExtractionError as exc:
+        return _bad_request_response(exc.code, application_id, message_override=exc.message)
+
+    workspace = application_workspace_service.upload_resume_file_metadata(
+        application_id=application_id,
+        file_name=file.filename,
+        mime_type=(
+            content_type
+            if content_type in ALLOWED_RESUME_MIME_TYPES
+            else _mime_type_from_extension(extension)
+        ),
+        file_size_bytes=file_size_bytes,
+        raw_text=extracted_text,
     )
     if workspace is None:
         return _not_found_response(application_id)
@@ -332,18 +393,35 @@ def _not_found_response(application_id: str) -> JSONResponse:
     return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content=error_payload.model_dump())
 
 
-def _bad_request_response(code: str, application_id: str) -> JSONResponse:
+def _bad_request_response(
+    code: str,
+    application_id: str,
+    message_override: str | None = None,
+) -> JSONResponse:
     """Build standardized bad request response payload."""
     messages = {
         "resume_not_selected": "Resume must be selected before this action.",
         "jd_analysis_required": "JD analysis must be completed before this action.",
         "resume_polish_required": "Resume polish must be completed before PDF export.",
+        "resume_file_missing": "Resume file is required.",
+        "unsupported_resume_type": "Resume file must be PDF or DOCX.",
+        "resume_file_too_large": "Resume file exceeds upload size limit.",
+        "resume_file_empty": "Uploaded resume file is empty.",
+        "resume_extraction_failed": "Resume file could not be parsed.",
+        "resume_extraction_empty_text": "Resume extraction resulted in empty text.",
+        "resume_extraction_dependency_missing": "Resume extraction dependency is missing.",
     }
     error_payload = ErrorResponse(
         error=ErrorObject(
             code=code,
-            message=messages.get(code, "Request cannot be processed in current state."),
+            message=message_override or messages.get(code, "Request cannot be processed in current state."),
             details={"application_id": application_id},
         )
     )
     return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content=error_payload.model_dump())
+
+
+def _mime_type_from_extension(extension: str) -> str:
+    if extension == ".pdf":
+        return "application/pdf"
+    return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

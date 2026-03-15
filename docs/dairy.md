@@ -295,3 +295,25 @@ Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` ->
 Failure caught during browser E2E: frontend requests to backend were blocked by CORS (`OPTIONS /api/v1/applications` returned 405), causing workspace creation `Failed to fetch`. Fixed by adding FastAPI `CORSMiddleware` with configurable origins in `app/main.py` + `app/core/config.py`, and documenting `CORS_ALLOW_ORIGINS` in `.env.example`. Re-ran checks (`pytest -q` passed) and completed full E2E flow with Ollama (`llama3:8b`) using mocked `resume.pdf` filename through all steps to `interview_prep_generated=done`.
 
 ---
+### 2026-03-16T10:12:08+11:00 - 15 Implement Resume File Upload API (PDF/DOCX)
+
+Failure caught during mandatory test run: upload endpoint introduced `multipart/form-data`, but `python-multipart` dependency was missing, causing FastAPI route registration errors during test collection. Added `python-multipart` to `requirements.txt`, installed dependencies in `.venv`, then reran tests successfully.
+
+Test: `pytest -q` -> failed (collection errors); `source .venv/bin/activate && pytest -q` -> passed.
+
+---
+
+### 2026-03-16T10:12:08+11:00 - 15 Implement Resume File Upload API (PDF/DOCX)
+
+Huge change completed and task finished: added `POST /api/v1/applications/{id}/resume/upload` multipart endpoint with PDF/DOCX type validation, size limit validation (`RESUME_UPLOAD_MAX_BYTES`), and workspace resume metadata persistence (`file_name`, `mime_type`, `file_size_bytes`) while preserving existing resume selection flow. Updated API contract docs in `docs/endpoint.md` and added coverage in `tests/test_resume_upload_api.py`.
+
+Test: `source .venv/bin/activate && pytest -q` -> passed (56 passed).
+
+---
+### 2026-03-16T10:16:37+11:00 - 16 Implement Resume Text Extraction Pipeline
+
+Huge change completed and task finished: introduced `resume_extraction_service` with PDF primary extraction (`pypdf`), PDF fallback extraction (`pdfplumber`), DOCX extraction (`python-docx`), normalized extracted text, and explicit extraction error codes. Wired upload endpoint to extract and persist `resume.raw_text` along with file metadata, updated endpoint contract errors, and added tests for primary/fallback/empty/failure behavior plus upload extraction failure handling.
+
+Test: `source .venv/bin/activate && pytest -q` -> passed (63 passed).
+
+---

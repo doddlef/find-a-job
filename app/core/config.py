@@ -17,6 +17,7 @@ class Settings(BaseModel):
     ollama_model: str = "llama3:8b"
     ollama_timeout_seconds: float = 60.0
     log_level: str = "INFO"
+    resume_upload_max_bytes: int = 5 * 1024 * 1024
     cors_allow_origins: list[str] = [
         "http://127.0.0.1:5173",
         "http://localhost:5173",
@@ -41,5 +42,6 @@ settings = Settings(
     ollama_model=os.environ.get("OLLAMA_MODEL", "llama3:8b"),
     ollama_timeout_seconds=float(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "60")),
     log_level=os.environ.get("LOG_LEVEL", "INFO"),
+    resume_upload_max_bytes=int(os.environ.get("RESUME_UPLOAD_MAX_BYTES", str(5 * 1024 * 1024))),
     cors_allow_origins=_parse_cors_allow_origins(os.environ.get("CORS_ALLOW_ORIGINS")),
 )

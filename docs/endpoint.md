@@ -24,6 +24,13 @@ Base URL prefix: `/api/v1`
 - Purpose: read all step statuses.
 
 ## Resume + JD
+- `POST /applications/{application_id}/resume/upload`
+- Content-Type: `multipart/form-data`
+- Body:
+  - `file`: resume file (`.pdf` or `.docx`)
+- Purpose: upload resume file and persist file metadata under workspace.
+- Response: updated workspace (`resume.source = "upload"`, `file_name`, `mime_type`, `file_size_bytes`, extracted `raw_text`).
+
 - `POST /applications/{application_id}/resume/select`
 - Body:
   - upload: `{ "source": "upload", "raw_text"?: string, "file_name"?: string }`
@@ -67,3 +74,10 @@ Both return generated `artifact` data (`artifact_id`, `artifact_type`, `content`
 - `jd_analysis_required`
 - `resume_polish_required`
 - `invalid_workspace_state` (state mismatch)
+- `resume_file_missing`
+- `unsupported_resume_type`
+- `resume_file_too_large`
+- `resume_file_empty`
+- `resume_extraction_failed`
+- `resume_extraction_empty_text`
+- `resume_extraction_dependency_missing`

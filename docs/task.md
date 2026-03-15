@@ -164,6 +164,91 @@
       "Tailwind CSS v4 integration",
       "Shadcn UI baseline setup"
     ]
+  },
+  {
+    "index": 15,
+    "title": "Implement Resume File Upload API (PDF/DOCX)",
+    "instruction": "Add multipart upload endpoint so user can upload resume files directly. Support PDF and DOCX, validate file type/size, and persist file metadata in workspace.",
+    "progress": "done",
+    "test_requirement": "Run API tests for successful PDF/DOCX upload, unsupported file type rejection, and file-size validation.",
+    "deliverables": [
+      "POST /api/v1/applications/{id}/resume/upload",
+      "Upload validation rules (type/size)",
+      "Workspace resume file metadata persistence"
+    ]
+  },
+  {
+    "index": 16,
+    "title": "Implement Resume Text Extraction Pipeline",
+    "instruction": "Build server-side extraction for uploaded resumes. Use PDF parser with fallback strategy and DOCX parser, then persist extracted text for downstream model steps.",
+    "progress": "done",
+    "test_requirement": "Run unit tests covering PDF extraction, DOCX extraction, empty-text fallback behavior, and extraction failure handling.",
+    "deliverables": [
+      "Resume extraction service",
+      "PDF extraction primary + fallback path",
+      "DOCX extraction path",
+      "Extracted text saved into workspace resume model"
+    ]
+  },
+  {
+    "index": 17,
+    "title": "Wire Upload-Based Resume Flow Into Existing Steps",
+    "instruction": "Update resume selection and downstream services so JD/polish/communication/interview steps consume extracted upload text without manual paste.",
+    "progress": "pending",
+    "test_requirement": "Run integration tests proving uploaded resume text is used by polish and generation steps end-to-end.",
+    "deliverables": [
+      "Upload flow integrated with workflow gate transitions",
+      "Backward compatibility with existing resume/select endpoint",
+      "End-to-end upload-to-analysis coverage"
+    ]
+  },
+  {
+    "index": 18,
+    "title": "Upgrade Polished Resume PDF Generation",
+    "instruction": "Replace placeholder PDF payload generation with formatted PDF rendering from polish output and include stable file naming/metadata.",
+    "progress": "pending",
+    "test_requirement": "Run tests validating exported content is a valid PDF payload and contains expected sections from polish output.",
+    "deliverables": [
+      "Improved resume PDF renderer",
+      "Formatted sections for gaps and improvements",
+      "Validated export response contract"
+    ]
+  },
+  {
+    "index": 19,
+    "title": "Build Frontend Resume Upload Experience",
+    "instruction": "Add file upload UI (PDF/DOCX) with drag-and-drop or picker, validation feedback, upload progress, and extracted-text preview/edit support.",
+    "progress": "pending",
+    "test_requirement": "Run frontend build/lint and component/integration checks for upload success, validation errors, and extracted text preview.",
+    "deliverables": [
+      "Resume upload component in workflow",
+      "Client-side type/size validation UX",
+      "Extracted text preview and optional edit before save"
+    ]
+  },
+  {
+    "index": 20,
+    "title": "Embed Step State Into Analysis Tabs",
+    "instruction": "Refactor analysis tab headers to show per-step state icons/badges (pending/in_progress/done/blocked) and remove dependence on separate workflow state table.",
+    "progress": "pending",
+    "test_requirement": "Run frontend build/lint and verify tab-state rendering against workflow transitions and gated states.",
+    "deliverables": [
+      "Tab state icon/badge mapping",
+      "Inline status indicators for each analysis step",
+      "Optional compact overall progress indicator"
+    ]
+  },
+  {
+    "index": 21,
+    "title": "Phase Verification and Documentation Sync",
+    "instruction": "Run full backend/frontend verification for upload-to-prep flow and sync docs/endpoint.md and frontend/docs with new upload endpoints and UX behavior.",
+    "progress": "pending",
+    "test_requirement": "Run full backend test suite plus frontend build/lint and manual E2E smoke from upload to interview prep.",
+    "deliverables": [
+      "Verified upload-to-analysis E2E flow",
+      "Updated endpoint documentation",
+      "Updated frontend docs for tab-state and upload UX"
+    ]
   }
 ]
 ```

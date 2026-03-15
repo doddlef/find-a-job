@@ -53,6 +53,8 @@ class ApplicationWorkspaceService:
         resume_id: str | None,
         raw_text: str | None,
         file_name: str | None,
+        mime_type: str | None = None,
+        file_size_bytes: int | None = None,
     ) -> ApplicationWorkspace | None:
         """Persist selected resume source under workspace."""
         workspace = self.get_workspace(application_id)
@@ -66,6 +68,8 @@ class ApplicationWorkspaceService:
             source=source,
             raw_text=raw_text,
             file_name=file_name,
+            mime_type=mime_type,
+            file_size_bytes=file_size_bytes,
         )
         self._mark_step_done(workspace.workflow_state, WorkflowStep.RESUME_SELECTED)
         self._assert_only_expected_step_progressed(
@@ -74,6 +78,26 @@ class ApplicationWorkspaceService:
             expected_steps={WorkflowStep.RESUME_SELECTED},
         )
         return self._repository.save(workspace)
+
+    def upload_resume_file_metadata(
+        self,
+        application_id: str,
+        *,
+        file_name: str,
+        mime_type: str,
+        file_size_bytes: int,
+        raw_text: str,
+    ) -> ApplicationWorkspace | None:
+        """Persist uploaded resume file metadata under workspace."""
+        return self.select_resume_source(
+            application_id=application_id,
+            source=ResumeSource.UPLOAD,
+            resume_id=None,
+            raw_text=raw_text,
+            file_name=file_name,
+            mime_type=mime_type,
+            file_size_bytes=file_size_bytes,
+        )
 
     def save_job_description_analysis(
         self,

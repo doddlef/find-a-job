@@ -14,3 +14,5 @@ class ResumeProfile(BaseModel):
     source: ResumeSource
     raw_text: str | None = None
     file_name: str | None = None
+    mime_type: str | None = None
+    file_size_bytes: int | None = Field(default=None, ge=0)
