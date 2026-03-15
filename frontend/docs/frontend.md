@@ -9,6 +9,8 @@ The frontend is a web application for job-application workflow orchestration. It
 - Vite
 - React
 - TypeScript
+- React Router
+- TanStack Query
 - Tailwind CSS v4
 - Shadcn UI
 

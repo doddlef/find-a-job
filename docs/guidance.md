@@ -32,10 +32,14 @@ Use only:
 
 ## Dairy Logging Format
 
-- Write records in bullet points.
-- Separate each record block with a separator line: `---`.
-- Include at least:
-  - date/time
-  - task index + title
-  - what happened (failure/completion/huge change)
-  - test result summary
+Use this exact template for each record:
+
+```md
+### {date time} - {task}
+
+{description}
+
+---
+```
+
+Recommended: include test/check summary in `{description}`.

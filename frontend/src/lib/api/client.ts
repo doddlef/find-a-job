@@ -1,0 +1,57 @@
+import { ApiClientError, type ApiErrorResponse, type ApiSuccess } from './types'
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
+
+function buildUrl(path: string): string {
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path
+  }
+
+  if (path.startsWith('/')) {
+    return `${API_BASE_URL}${path}`
+  }
+
+  return `${API_BASE_URL}/${path}`
+}
+
+function isApiErrorResponse(payload: unknown): payload is ApiErrorResponse {
+  return Boolean(
+    payload &&
+      typeof payload === 'object' &&
+      'error' in payload &&
+      typeof (payload as { error?: unknown }).error === 'object',
+  )
+}
+
+export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(buildUrl(path), {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  })
+
+  const payload = (await response.json().catch(() => ({}))) as unknown
+
+  if (!response.ok) {
+    if (isApiErrorResponse(payload)) {
+      throw new ApiClientError({
+        code: payload.error.code,
+        message: payload.error.message,
+        status: response.status,
+        details: payload.error.details,
+      })
+    }
+
+    throw new ApiClientError({
+      code: 'request_failed',
+      message: 'Request failed',
+      status: response.status,
+      details: payload,
+    })
+  }
+
+  const success = payload as ApiSuccess<T>
+  return success.data
+}
