@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0.18 0.02 248);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.02 248);
+  --primary: oklch(0.5 0.15 260);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.96 0.01 248);
+  --secondary-foreground: oklch(0.2 0.02 248);
+  --muted: oklch(0.96 0.01 248);
+  --muted-foreground: oklch(0.5 0.02 248);
+  --accent: oklch(0.96 0.02 224);
+  --accent-foreground: oklch(0.22 0.02 248);
+  --destructive: oklch(0.63 0.24 27);
+  --border: oklch(0.91 0.01 248);
+  --input: oklch(0.91 0.01 248);
+  --ring: oklch(0.7 0.12 252);
+}
+
+.dark {
+  --background: oklch(0.16 0.02 248);
+  --foreground: oklch(0.96 0.01 248);
+  --card: oklch(0.2 0.02 248);
+  --card-foreground: oklch(0.96 0.01 248);
+  --primary: oklch(0.74 0.11 258);
+  --primary-foreground: oklch(0.2 0.03 248);
+  --secondary: oklch(0.28 0.02 248);
+  --secondary-foreground: oklch(0.96 0.01 248);
+  --muted: oklch(0.28 0.02 248);
+  --muted-foreground: oklch(0.76 0.01 248);
+  --accent: oklch(0.32 0.03 236);
+  --accent-foreground: oklch(0.96 0.01 248);
+  --destructive: oklch(0.7 0.2 24);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.56 0.12 252);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+    background-image:
+      radial-gradient(circle at 20% 10%, oklch(0.95 0.03 260), transparent 30%),
+      radial-gradient(circle at 80% 90%, oklch(0.94 0.02 212), transparent 25%);
+  }
+}

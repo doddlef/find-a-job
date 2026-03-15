@@ -151,6 +151,19 @@
       "Service integration with fallback",
       "Updated docs and env example"
     ]
+  },
+  {
+    "index": 14,
+    "title": "Initialize Frontend Application",
+    "instruction": "Create a Vite + React + TypeScript frontend under `frontend`, integrate Tailwind CSS v4 and Shadcn UI baseline, and add frontend project documentation.",
+    "progress": "done",
+    "test_requirement": "Run frontend build to verify scaffold and toolchain integration.",
+    "deliverables": [
+      "frontend/docs/frontend.md",
+      "Vite React TypeScript app scaffold in frontend/",
+      "Tailwind CSS v4 integration",
+      "Shadcn UI baseline setup"
+    ]
   }
 ]
 ```
