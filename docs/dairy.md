@@ -290,3 +290,8 @@ Task finished: ran final frontend verification checks and synchronized frontend 
 Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
 
 ---
+### 2026-03-16T02:36:56+11:00 - Manual E2E Testing (Frontend + Backend)
+
+Failure caught during browser E2E: frontend requests to backend were blocked by CORS (`OPTIONS /api/v1/applications` returned 405), causing workspace creation `Failed to fetch`. Fixed by adding FastAPI `CORSMiddleware` with configurable origins in `app/main.py` + `app/core/config.py`, and documenting `CORS_ALLOW_ORIGINS` in `.env.example`. Re-ran checks (`pytest -q` passed) and completed full E2E flow with Ollama (`llama3:8b`) using mocked `resume.pdf` filename through all steps to `interview_prep_generated=done`.
+
+---

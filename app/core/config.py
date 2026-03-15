@@ -17,6 +17,17 @@ class Settings(BaseModel):
     ollama_model: str = "llama3:8b"
     ollama_timeout_seconds: float = 60.0
     log_level: str = "INFO"
+    cors_allow_origins: list[str] = [
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    ]
+
+
+def _parse_cors_allow_origins(value: str | None) -> list[str]:
+    """Parse comma-separated CORS origins from environment variable."""
+    if not value:
+        return ["http://127.0.0.1:5173", "http://localhost:5173"]
+    return [item.strip() for item in value.split(",") if item.strip()]
 
 
 settings = Settings(
@@ -30,4 +41,5 @@ settings = Settings(
     ollama_model=os.environ.get("OLLAMA_MODEL", "llama3:8b"),
     ollama_timeout_seconds=float(os.environ.get("OLLAMA_TIMEOUT_SECONDS", "60")),
     log_level=os.environ.get("LOG_LEVEL", "INFO"),
+    cors_allow_origins=_parse_cors_allow_origins(os.environ.get("CORS_ALLOW_ORIGINS")),
 )
