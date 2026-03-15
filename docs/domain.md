@@ -3,32 +3,52 @@
 ## 1. Project Introduction
 
 This project is a FastAPI-based backend for a job-application copilot.  
-The goal is to help job seekers quickly tailor their applications to specific roles, stay informed about target companies, and prepare for interviews with higher quality and less manual effort.
+The goal is to help users tailor applications to specific jobs with clear, controllable steps: JD analysis, resume polishing, company signal collection, communication asset generation, and interview preparation.
+
+V1 is intentionally account-less: no sign-in requirement and no account management features.
 
 Core user value:
 
-- Analyze a job description and extract hiring signals.
-- Compare the user profile/resume against role requirements.
-- Generate stronger, role-matched resume content suggestions.
-- Collect and summarize recent company news for personalization.
-- Generate supporting application content (cover letter + cold outreach message).
-- Generate interview preparation materials based on role + company context.
+- Analyze a job description and extract structured hiring signals.
+- Evaluate fit and provide a job suggestion rate with rationale.
+- Identify profile gaps and propose resume improvements.
+- Collect company signals for targeted preparation.
+- Generate communication assets only when user requests them.
+- Generate interview prep package with classic and role-specific questions.
 
 ## 2. Product Vision
 
-Build a workflow-oriented assistant where each application has a full lifecycle:
+Build a workflow-oriented assistant where each application has a user-controlled lifecycle.
 
-1. User creates an application with a target role and company.
-2. System analyzes the job description.
-3. System identifies profile gaps and proposes resume improvements.
-4. System gathers company signals (news, funding, product updates, hiring trends).
-5. System generates communication assets (cover letter and cold message).
-6. System produces interview prep package (question bank, stories, strategy).
+### V1 End-to-End Flow
 
-The backend should support both:
+0. Resume source selection:
+   - User uploads a resume, or
+   - User chooses a pre-stored resume.
+1. User pastes job description.
+2. System analyzes JD and returns key points, including:
+   - salary (if available),
+   - requirements,
+   - location,
+   - other extracted role signals,
+   - requirement priority,
+   - suggestion rate (fit recommendation score with explanation).
+3. User chooses "Polish Resume".
+   - System identifies profile gaps.
+   - System proposes resume improvements as point-by-point suggestions.
+   - User can choose whether to generate a PDF version.
+4. System gathers company signals.
+5. User requests communication assets.
+   - Cover letter, cold message, and optional variants.
+6. System provides interview prep package.
+   - Includes classic questions (for example: "Why this company?")
+   - Includes role- and company-tailored preparation prompts.
 
-- API-first integrations (web/mobile frontend, external tools).
-- Future automation pipelines (scheduled refresh of company context, re-generation on new data).
+### Workflow Control Rule (Critical)
+
+The backend must avoid automatic step-forward behavior.  
+No downstream artifact should be generated unless the user explicitly triggers that action.  
+Example: do not generate a cover letter automatically after resume polishing.
 
 ## 3. Primary Users
 
@@ -42,13 +62,20 @@ The backend should support both:
 
 Inputs:
 
-- Raw JD text or URL.
+- Raw JD text (v1 required), optional URL in future.
 
 Outputs:
 
-- Required skills (hard/soft), role scope, seniority clues, domain keywords.
-- Weighted requirement matrix (`must-have`, `good-to-have`, `signals`).
-- Missing-info checklist (ambiguities, clarification prompts).
+- Structured key points:
+  - salary range (if detectable),
+  - requirements,
+  - location,
+  - seniority,
+  - responsibilities,
+  - domain/stack keywords.
+- Prioritized requirement matrix (`must-have`, `important`, `nice-to-have`).
+- Suggestion rate (job-fit recommendation score + concise explanation).
+- Missing-info checklist (ambiguities, unavailable data).
 
 ### 4.2 Resume Fit and Polishing
 
@@ -59,10 +86,11 @@ Inputs:
 
 Outputs:
 
-- Match score with explainable factors.
+- Match score with explainable factors aligned with JD priorities.
 - Gap analysis (missing skill/evidence/metrics).
 - Bullet-level rewrite suggestions aligned to JD language.
 - Section-level recommendations (summary, experience, projects, skills).
+- Optional export-ready resume rendering (PDF) only when requested.
 
 ### 4.3 Company News Intelligence
 
@@ -72,7 +100,7 @@ Inputs:
 
 Outputs:
 
-- Recent relevant updates (product, funding, leadership, market moves).
+- Recent relevant updates (product, funding, leadership, market moves, hiring signals).
 - Structured summary with source links and timestamps.
 - “Application relevance” notes (why this matters for this role).
 
@@ -84,11 +112,16 @@ Outputs:
 - Cold outreach message variants (LinkedIn/email short-form).
 - Optional follow-up message templates.
 
+Behavior rule:
+
+- Generate assets only on explicit user action.
+
 ### 4.5 Interview Preparation
 
 Outputs:
 
 - Likely interview question sets (behavioral + role-specific).
+- Classic interview questions (for example: "Why this company?", "Tell me about yourself").
 - Suggested STAR story mapping from resume history.
 - 30/60/90 day plan draft.
 - Company/role-tailored questions candidate should ask interviewer.
@@ -103,21 +136,20 @@ Outputs:
 
 ### 5.2 Orchestration Layer
 
-- Workflow services that chain:
-  - data extraction
-  - retrieval/enrichment
-  - LLM generation
-  - scoring/evaluation
-- Async tasks for long-running operations (news fetch, multi-step generation).
+- Step-gated workflow services:
+  - each step has explicit trigger endpoint,
+  - each step reads prior step outputs from the application workspace,
+  - no implicit execution of future steps.
+- Async tasks for long-running operations (news fetch, multi-pass generation) while preserving explicit trigger semantics.
 
 ### 5.3 Data Layer
 
 Suggested core entities:
 
-- `User`
 - `Resume`
 - `JobPosting`
 - `ApplicationProject` (application workspace)
+- `WorkflowStepState` (tracks user-triggered progression)
 - `FitAnalysis`
 - `CompanyIntel`
 - `GeneratedArtifact` (cover letter, messages, interview packs)
@@ -130,7 +162,8 @@ Suggested core entities:
 
 ### 5.5 Security and Governance
 
-- User authentication and per-user workspace isolation.
+- Account-less access model in v1 (no authentication dependency).
+- Workspace-level access via opaque workspace IDs (and optional edit tokens).
 - PII-aware logging policy.
 - Audit trail for generated outputs and source references.
 - Rate limits and retry/circuit-breaker policies for external APIs.
@@ -139,15 +172,17 @@ Suggested core entities:
 
 MVP features:
 
-1. Create application workspace.
-2. Analyze JD.
-3. Upload/parse resume.
-4. Generate resume improvement suggestions.
-5. Generate cover letter + one cold message.
-6. Generate interview question pack.
+1. Select resume source (upload or pre-stored).
+2. Paste and analyze JD with priority + suggestion rate output.
+3. Trigger resume polishing with profile-gap suggestions.
+4. Optional PDF generation for polished resume.
+5. Trigger company signal collection.
+6. Trigger communication asset generation.
+7. Trigger interview prep package generation with classic questions.
 
 MVP non-goals:
 
+- Authentication/account system.
 - Full resume editor UI logic in backend.
 - Deep social graph automation.
 - Highly customized multi-industry prompt packs.
@@ -155,12 +190,15 @@ MVP non-goals:
 ## 7. Initial API Ideas
 
 - `POST /api/v1/applications`
-- `POST /api/v1/job-descriptions/analyze`
-- `POST /api/v1/resumes/fit-analyze`
-- `POST /api/v1/company-intel/fetch`
-- `POST /api/v1/artifacts/cover-letter/generate`
-- `POST /api/v1/artifacts/cold-message/generate`
-- `POST /api/v1/interview-prep/generate`
+- `POST /api/v1/applications/{id}/resume/select`
+- `POST /api/v1/applications/{id}/job-descriptions/analyze`
+- `POST /api/v1/applications/{id}/resumes/polish`
+- `POST /api/v1/applications/{id}/resumes/export-pdf`
+- `POST /api/v1/applications/{id}/company-intel/fetch`
+- `POST /api/v1/applications/{id}/artifacts/cover-letter/generate`
+- `POST /api/v1/applications/{id}/artifacts/cold-message/generate`
+- `POST /api/v1/applications/{id}/interview-prep/generate`
+- `GET /api/v1/applications/{id}/workflow-state`
 - `GET /api/v1/applications/{id}`
 
 ## 8. Quality Principles
@@ -170,6 +208,7 @@ MVP non-goals:
 - Source traceability for company/news summaries.
 - Human-editable drafts: optimize for strong first draft, not final output lock-in.
 - Incremental extensibility (new providers/models should be swappable).
+- Explicit user control between steps; no hidden automation.
 
 ## 9. My Idea: “Application Workspace” as the Core Unit
 
@@ -180,6 +219,7 @@ Treat each target role as an `Application Workspace` that stores:
 - Company context snapshots
 - Generated assets
 - Interview prep versions
+- Current workflow step state and user-trigger history
 
 Why this model:
 
