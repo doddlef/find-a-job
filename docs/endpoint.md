@@ -1,0 +1,69 @@
+# Endpoint Reference (Frontend)
+
+Base URL prefix: `/api/v1`
+
+## Conventions
+- Success response shape: `{ "data": ... }`
+- Error response shape: `{ "error": { "code", "message", "details" } }`
+- Correlation header: send optional `X-Correlation-ID`; backend always returns `X-Correlation-ID`.
+
+## Health
+- `GET /health`
+- Purpose: service liveness check.
+- Response: `{ "status": "ok" }`
+
+## Application Workspace
+- `POST /applications`
+- Body: `{ "target_role": string, "company_name": string }`
+- Response: workspace object (`application_id`, workflow state, etc.)
+
+- `GET /applications/{application_id}`
+- Purpose: read full workspace snapshot.
+
+- `GET /applications/{application_id}/workflow-state`
+- Purpose: read all step statuses.
+
+## Resume + JD
+- `POST /applications/{application_id}/resume/select`
+- Body:
+  - upload: `{ "source": "upload", "raw_text"?: string, "file_name"?: string }`
+  - pre-stored: `{ "source": "pre_stored", "resume_id": string }`
+
+- `POST /applications/{application_id}/job-descriptions/analyze`
+- Body: `{ "jd_text": string }`
+- Returns structured JD analysis (`salary`, `location`, requirements with priority, `suggestion_rate`, etc.)
+
+- `POST /applications/{application_id}/resumes/polish`
+- Purpose: explicit trigger for gap analysis + improvement points.
+
+- `POST /applications/{application_id}/resumes/export-pdf`
+- Purpose: explicit trigger to export polished resume.
+- Response includes `content_base64`, `file_name`, `mime_type`.
+
+## Company Signals
+- `POST /applications/{application_id}/company-intel/fetch`
+- Purpose: explicit trigger for company signals.
+- Returns `relevance_note` + `signals[]` (`title`, `summary`, `source_url`, `published_at`).
+
+## Communication Assets
+- `POST /applications/{application_id}/artifacts/cover-letter/generate`
+- Purpose: explicit trigger for cover letter draft.
+
+- `POST /applications/{application_id}/artifacts/cold-message/generate`
+- Purpose: explicit trigger for cold message draft.
+
+Both return generated `artifact` data (`artifact_id`, `artifact_type`, `content`, `version`, `created_at`).
+
+## Interview Prep
+- `POST /applications/{application_id}/interview-prep/generate`
+- Purpose: explicit trigger for interview prep package.
+- Returns:
+  - `interview_prep` (`classic_questions`, `role_specific_questions`, `star_story_prompts`, `questions_for_interviewer`, `prep_notes`)
+  - generated `artifact` (`artifact_type = "interview_prep"`)
+
+## Common Error Codes
+- `workspace_not_found`
+- `resume_not_selected`
+- `jd_analysis_required`
+- `resume_polish_required`
+- `invalid_workspace_state` (state mismatch)

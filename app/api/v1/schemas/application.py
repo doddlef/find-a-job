@@ -219,3 +219,58 @@ class ResumeExportPdfDataResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     data: ResumeExportPdfResponse
+
+
+class CompanyIntelResultResponse(BaseModel):
+    """Company intel result payload tied to one workspace."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    application_id: str = Field(min_length=1)
+    intel: CompanyIntelResponse
+
+
+class CompanyIntelDataResponse(BaseModel):
+    """Company intel response envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    data: CompanyIntelResultResponse
+
+
+class ArtifactDataResponse(BaseModel):
+    """Generated artifact response envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    data: ArtifactResponse
+
+
+class InterviewPrepPackageResponse(BaseModel):
+    """Interview prep package payload."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    classic_questions: list[str] = Field(default_factory=list)
+    role_specific_questions: list[str] = Field(default_factory=list)
+    star_story_prompts: list[str] = Field(default_factory=list)
+    questions_for_interviewer: list[str] = Field(default_factory=list)
+    prep_notes: list[str] = Field(default_factory=list)
+
+
+class InterviewPrepResultResponse(BaseModel):
+    """Interview prep result payload tied to one workspace."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    application_id: str = Field(min_length=1)
+    interview_prep: InterviewPrepPackageResponse
+    artifact: ArtifactResponse
+
+
+class InterviewPrepDataResponse(BaseModel):
+    """Interview prep response envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    data: InterviewPrepResultResponse

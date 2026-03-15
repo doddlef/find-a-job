@@ -8,6 +8,7 @@
 - If any failure is caught, write a record in `docs/dairy.md`.
 - When a task is finished, write a record in `docs/dairy.md`.
 - When a huge change is made, write a record in `docs/dairy.md`.
+- When any API endpoint is added/removed/updated, update `docs/endpoint.md` in the same change.
 - For agent/orchestration design decisions, prefer internal explicit workflow code first; avoid adding framework dependencies unless complexity justifies it.
 - If introducing an orchestration framework (for example LangGraph), document why explicit workflows are insufficient and how workflow gate rules remain enforced.
 

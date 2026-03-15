@@ -7,10 +7,18 @@ from app.api.v1.schemas.application import (
     ApplicationCreateRequest,
     ApplicationWorkspaceDataResponse,
     ApplicationWorkspaceResponse,
+    ArtifactDataResponse,
+    ArtifactResponse,
+    CompanyIntelDataResponse,
+    CompanyIntelResponse,
+    CompanyIntelResultResponse,
     JobDescriptionAnalysisDataResponse,
     JobDescriptionAnalysisResultResponse,
     JobDescriptionAnalysisResponse,
     JobDescriptionAnalyzeRequest,
+    InterviewPrepDataResponse,
+    InterviewPrepPackageResponse,
+    InterviewPrepResultResponse,
     ResumeExportPdfDataResponse,
     ResumeExportPdfResponse,
     ResumePolishResultDataResponse,
@@ -21,8 +29,12 @@ from app.api.v1.schemas.application import (
 )
 from app.api.v1.schemas.common import ErrorObject, ErrorResponse
 from app.domain.services.application_workspace_service import application_workspace_service
+from app.domain.services.communication_service import communication_service
+from app.domain.services.company_intel_service import company_intel_service
+from app.domain.services.interview_prep_service import interview_prep_service
 from app.domain.services.job_description_service import job_description_service
 from app.domain.services.resume_polish_service import resume_polish_service
+from app.domain.models.enums import ArtifactType
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 
@@ -167,6 +179,129 @@ async def export_polished_resume_pdf(
         content_base64=content_base64,
     )
     return ResumeExportPdfDataResponse(data=payload)
+
+
+@router.post(
+    "/{application_id}/company-intel/fetch",
+    response_model=CompanyIntelDataResponse,
+)
+async def fetch_company_intel(
+    application_id: str,
+) -> CompanyIntelDataResponse | JSONResponse:
+    """Gather company signals for one application workspace."""
+    workspace = application_workspace_service.get_workspace(application_id)
+    if workspace is None:
+        return _not_found_response(application_id)
+
+    company_intel = company_intel_service.fetch(
+        company_name=workspace.company_name,
+        target_role=workspace.target_role,
+        jd_analysis=workspace.job_description_analysis,
+    )
+    saved = application_workspace_service.save_company_intel(
+        application_id=application_id,
+        company_intel=company_intel,
+    )
+    if saved is None:
+        return _not_found_response(application_id)
+
+    return CompanyIntelDataResponse(
+        data=CompanyIntelResultResponse(
+            application_id=application_id,
+            intel=CompanyIntelResponse.model_validate(company_intel.model_dump()),
+        )
+    )
+
+
+@router.post(
+    "/{application_id}/artifacts/cover-letter/generate",
+    response_model=ArtifactDataResponse,
+)
+async def generate_cover_letter(
+    application_id: str,
+) -> ArtifactDataResponse | JSONResponse:
+    """Generate one cover letter draft when explicitly requested by user."""
+    workspace = application_workspace_service.get_workspace(application_id)
+    if workspace is None:
+        return _not_found_response(application_id)
+
+    content = communication_service.generate_cover_letter(
+        company_name=workspace.company_name,
+        target_role=workspace.target_role,
+        resume_text=(workspace.resume.raw_text if workspace.resume else None),
+        jd_analysis=workspace.job_description_analysis,
+    )
+    artifact = application_workspace_service.save_generated_artifact(
+        application_id=application_id,
+        artifact_type=ArtifactType.COVER_LETTER,
+        content=content,
+    )
+    if artifact is None:
+        return _not_found_response(application_id)
+    return ArtifactDataResponse(data=ArtifactResponse.model_validate(artifact.model_dump()))
+
+
+@router.post(
+    "/{application_id}/artifacts/cold-message/generate",
+    response_model=ArtifactDataResponse,
+)
+async def generate_cold_message(
+    application_id: str,
+) -> ArtifactDataResponse | JSONResponse:
+    """Generate one cold message draft when explicitly requested by user."""
+    workspace = application_workspace_service.get_workspace(application_id)
+    if workspace is None:
+        return _not_found_response(application_id)
+
+    content = communication_service.generate_cold_message(
+        company_name=workspace.company_name,
+        target_role=workspace.target_role,
+        resume_text=(workspace.resume.raw_text if workspace.resume else None),
+        jd_analysis=workspace.job_description_analysis,
+    )
+    artifact = application_workspace_service.save_generated_artifact(
+        application_id=application_id,
+        artifact_type=ArtifactType.COLD_MESSAGE,
+        content=content,
+    )
+    if artifact is None:
+        return _not_found_response(application_id)
+    return ArtifactDataResponse(data=ArtifactResponse.model_validate(artifact.model_dump()))
+
+
+@router.post(
+    "/{application_id}/interview-prep/generate",
+    response_model=InterviewPrepDataResponse,
+)
+async def generate_interview_prep(
+    application_id: str,
+) -> InterviewPrepDataResponse | JSONResponse:
+    """Generate interview prep package on explicit user request."""
+    workspace = application_workspace_service.get_workspace(application_id)
+    if workspace is None:
+        return _not_found_response(application_id)
+
+    package = interview_prep_service.generate(
+        company_name=workspace.company_name,
+        target_role=workspace.target_role,
+        resume_text=(workspace.resume.raw_text if workspace.resume else None),
+        jd_analysis=workspace.job_description_analysis,
+    )
+    artifact = application_workspace_service.save_generated_artifact(
+        application_id=application_id,
+        artifact_type=ArtifactType.INTERVIEW_PREP,
+        content=package.model_dump_json(),
+    )
+    if artifact is None:
+        return _not_found_response(application_id)
+
+    return InterviewPrepDataResponse(
+        data=InterviewPrepResultResponse(
+            application_id=application_id,
+            interview_prep=InterviewPrepPackageResponse.model_validate(package.model_dump()),
+            artifact=ArtifactResponse.model_validate(artifact.model_dump()),
+        )
+    )
 
 
 @router.get("/{application_id}/workflow-state", response_model=WorkflowStateDataResponse)

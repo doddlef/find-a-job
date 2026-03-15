@@ -50,7 +50,7 @@ class ResumePolishService:
         resume_text: str,
         jd_analysis: JobDescriptionAnalysis,
     ) -> ResumePolishResult:
-        """Use deterministic resume polishing as fallback."""
+        """Use deterministic resume polishing as a fallback."""
         normalized_resume = resume_text.lower()
 
         profile_gaps: list[str] = []

@@ -75,7 +75,7 @@
     "index": 7,
     "title": "Implement Company Signals Step",
     "instruction": "Implement explicit trigger to gather and summarize company signals with timestamped sources and relevance notes.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests for source/timestamp presence and relevance summary fields.",
     "deliverables": [
       "POST /api/v1/applications/{id}/company-intel/fetch",
@@ -86,7 +86,7 @@
     "index": 8,
     "title": "Implement Communication Asset Generation",
     "instruction": "Implement explicit user-triggered generation for cover letter and cold message; do not auto-generate.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests verifying generation only occurs on explicit API call.",
     "deliverables": [
       "POST /api/v1/applications/{id}/artifacts/cover-letter/generate",
@@ -97,7 +97,7 @@
     "index": 9,
     "title": "Implement Interview Prep Package",
     "instruction": "Implement explicit trigger to generate interview prep package including classic questions such as 'Why this company?' and role-tailored questions.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests for classic-question inclusion and package schema validation.",
     "deliverables": [
       "POST /api/v1/applications/{id}/interview-prep/generate",
@@ -108,7 +108,7 @@
     "index": 10,
     "title": "Enforce Workflow Gate and No Auto-Step",
     "instruction": "Implement workflow state machine checks to block implicit next-step execution across all services/endpoints.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run integration tests proving downstream artifacts are not generated without explicit user trigger.",
     "deliverables": [
       "Workflow gate validator",
@@ -120,7 +120,7 @@
     "index": 11,
     "title": "Operational Hardening",
     "instruction": "Add logging, error handling, and observability standards from contract.md; ensure stable error format and correlation IDs.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests for error schema and key logging hooks.",
     "deliverables": [
       "Structured error responses",
@@ -132,7 +132,7 @@
     "index": 12,
     "title": "Final Verification and Documentation Sync",
     "instruction": "Run full test suite, verify API contracts, and synchronize docs/domain.md, docs/contract.md, docs/guidance.md, docs/task.md.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run full test command and confirm all tests pass.",
     "deliverables": [
       "Passing test report",

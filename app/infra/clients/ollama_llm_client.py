@@ -1,9 +1,14 @@
 """Ollama-backed LLM client implementation."""
 
 import json
+from time import perf_counter
 from typing import Any
 
 import httpx
+
+from app.core.logging import get_logger, log_event
+
+_logger = get_logger(__name__)
 
 
 class OllamaLLMClient:
@@ -17,6 +22,8 @@ class OllamaLLMClient:
     def generate_json(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
         """Generate and parse one JSON object from Ollama."""
         prompt = f"System:\n{system_prompt}\n\nUser:\n{user_prompt}"
+        start = perf_counter()
+        status_code = 0
         with httpx.Client(timeout=self._timeout_seconds) as client:
             response = client.post(
                 f"{self._base_url}/api/generate",
@@ -27,7 +34,19 @@ class OllamaLLMClient:
                     "options": {"temperature": 0.2},
                 },
             )
+            status_code = response.status_code
             response.raise_for_status()
+        duration_ms = round((perf_counter() - start) * 1000, 3)
+        log_event(
+            _logger,
+            level=20,
+            event="external_api_call",
+            provider="ollama",
+            endpoint="/api/generate",
+            model=self._model,
+            status_code=status_code,
+            duration_ms=duration_ms,
+        )
 
         raw_text = response.json().get("response", "")
         payload = _extract_json_payload(raw_text)

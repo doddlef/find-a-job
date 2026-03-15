@@ -130,7 +130,9 @@ Response style:
 - Use structured logging (JSON preferred in production).
 - Never log sensitive resume raw content unless redacted.
 - Include correlation IDs in request logs.
+- Support `X-Correlation-ID` request header and return `X-Correlation-ID` in responses.
 - Log workflow transitions and external API calls with latency/status.
+- Default log level is controlled by `LOG_LEVEL` (for example `INFO`, `DEBUG`).
 
 ## 10. Testing Standards
 

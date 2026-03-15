@@ -4,12 +4,17 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from app.domain.models.application_workspace import ApplicationWorkspace
-from app.domain.models.enums import ResumeSource, WorkflowProgress, WorkflowStep
+from app.domain.models.artifact import GeneratedArtifact
+from app.domain.models.company_intel import CompanyIntel
+from app.domain.models.enums import ArtifactType, ResumeSource, WorkflowProgress, WorkflowStep
 from app.domain.models.job_description import JobDescriptionAnalysis
 from app.domain.models.resume_polish import ResumePolishResult
 from app.domain.models.resume import ResumeProfile
 from app.domain.models.workflow import WorkflowStepState
+from app.core.logging import get_logger, log_event
 from app.infra.repositories.workspace_repository import WorkspaceRepository, workspace_repository
+
+_logger = get_logger(__name__)
 
 
 class ApplicationWorkspaceService:
@@ -55,6 +60,7 @@ class ApplicationWorkspaceService:
             return None
 
         resolved_resume_id = resume_id or f"resume_{uuid4().hex}"
+        before = self._snapshot_progress(workspace.workflow_state)
         workspace.resume = ResumeProfile(
             resume_id=resolved_resume_id,
             source=source,
@@ -62,6 +68,11 @@ class ApplicationWorkspaceService:
             file_name=file_name,
         )
         self._mark_step_done(workspace.workflow_state, WorkflowStep.RESUME_SELECTED)
+        self._assert_only_expected_step_progressed(
+            before=before,
+            after=self._snapshot_progress(workspace.workflow_state),
+            expected_steps={WorkflowStep.RESUME_SELECTED},
+        )
         return self._repository.save(workspace)
 
     def save_job_description_analysis(
@@ -74,8 +85,14 @@ class ApplicationWorkspaceService:
         if workspace is None:
             return None
 
+        before = self._snapshot_progress(workspace.workflow_state)
         workspace.job_description_analysis = analysis
         self._mark_step_done(workspace.workflow_state, WorkflowStep.JD_ANALYZED)
+        self._assert_only_expected_step_progressed(
+            before=before,
+            after=self._snapshot_progress(workspace.workflow_state),
+            expected_steps={WorkflowStep.JD_ANALYZED},
+        )
         return self._repository.save(workspace)
 
     def save_resume_polish_result(
@@ -88,8 +105,14 @@ class ApplicationWorkspaceService:
         if workspace is None:
             return None
 
+        before = self._snapshot_progress(workspace.workflow_state)
         workspace.resume_polish_result = polish_result
         self._mark_step_done(workspace.workflow_state, WorkflowStep.RESUME_POLISHED)
+        self._assert_only_expected_step_progressed(
+            before=before,
+            after=self._snapshot_progress(workspace.workflow_state),
+            expected_steps={WorkflowStep.RESUME_POLISHED},
+        )
         return self._repository.save(workspace)
 
     def can_polish_resume(self, application_id: str) -> tuple[bool, str | None]:
@@ -112,6 +135,67 @@ class ApplicationWorkspaceService:
             return False, "resume_polish_required"
         return True, None
 
+    def save_company_intel(
+        self,
+        application_id: str,
+        company_intel: CompanyIntel,
+    ) -> ApplicationWorkspace | None:
+        """Persist company intelligence under workspace."""
+        workspace = self.get_workspace(application_id)
+        if workspace is None:
+            return None
+
+        before = self._snapshot_progress(workspace.workflow_state)
+        workspace.company_intel = company_intel
+        self._mark_step_done(workspace.workflow_state, WorkflowStep.COMPANY_INTEL_FETCHED)
+        self._assert_only_expected_step_progressed(
+            before=before,
+            after=self._snapshot_progress(workspace.workflow_state),
+            expected_steps={WorkflowStep.COMPANY_INTEL_FETCHED},
+        )
+        return self._repository.save(workspace)
+
+    def save_generated_artifact(
+        self,
+        application_id: str,
+        artifact_type: ArtifactType,
+        content: str,
+    ) -> GeneratedArtifact | None:
+        """Persist one generated communication artifact under workspace."""
+        workspace = self.get_workspace(application_id)
+        if workspace is None:
+            return None
+
+        existing_versions = [
+            item.version for item in workspace.artifacts if item.artifact_type == artifact_type
+        ]
+        next_version = (max(existing_versions) if existing_versions else 0) + 1
+        before = self._snapshot_progress(workspace.workflow_state)
+        artifact = GeneratedArtifact(
+            artifact_id=f"artifact_{uuid4().hex}",
+            application_id=application_id,
+            artifact_type=artifact_type,
+            step_name=self._step_for_artifact(artifact_type),
+            content=content,
+            version=next_version,
+            created_at=datetime.now(UTC),
+        )
+        workspace.artifacts.append(artifact)
+        self._mark_step_done(workspace.workflow_state, artifact.step_name)
+        self._assert_only_expected_step_progressed(
+            before=before,
+            after=self._snapshot_progress(workspace.workflow_state),
+            expected_steps={artifact.step_name},
+        )
+        self._repository.save(workspace)
+        return artifact
+
+    @staticmethod
+    def _step_for_artifact(artifact_type: ArtifactType) -> WorkflowStep:
+        if artifact_type == ArtifactType.INTERVIEW_PREP:
+            return WorkflowStep.INTERVIEW_PREP_GENERATED
+        return WorkflowStep.COMMUNICATION_GENERATED
+
     @staticmethod
     def _initial_workflow_state(now: datetime) -> list[WorkflowStepState]:
         """Create default pending workflow state for all steps."""
@@ -126,9 +210,39 @@ class ApplicationWorkspaceService:
         now = datetime.now(UTC)
         for item in workflow_state:
             if item.step == step:
+                previous = item.progress
                 item.progress = WorkflowProgress.DONE
                 item.updated_at = now
+                log_event(
+                    _logger,
+                    level=20,
+                    event="workflow_transition",
+                    step=step.value,
+                    from_progress=previous.value,
+                    to_progress=item.progress.value,
+                    updated_at=now.isoformat(),
+                )
                 return
+
+    @staticmethod
+    def _snapshot_progress(
+        workflow_state: list[WorkflowStepState],
+    ) -> dict[WorkflowStep, WorkflowProgress]:
+        return {item.step: item.progress for item in workflow_state}
+
+    @staticmethod
+    def _assert_only_expected_step_progressed(
+        before: dict[WorkflowStep, WorkflowProgress],
+        after: dict[WorkflowStep, WorkflowProgress],
+        expected_steps: set[WorkflowStep],
+    ) -> None:
+        changed_steps = {
+            step for step, previous_progress in before.items() if after.get(step) != previous_progress
+        }
+        unexpected = changed_steps - expected_steps
+        if unexpected:
+            step_list = ", ".join(sorted(item.value for item in unexpected))
+            raise RuntimeError(f"Implicit step progression detected: {step_list}")
 
 
 application_workspace_service = ApplicationWorkspaceService(workspace_repository)
