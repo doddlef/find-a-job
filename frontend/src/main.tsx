@@ -4,15 +4,18 @@ import { BrowserRouter } from 'react-router-dom'
 
 import { AppProviders } from '@/app/providers'
 import { AppRouter } from '@/app/router'
+import { WorkspaceSessionProvider } from '@/features/workspace/workspace-session'
 
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppProviders>
-      <BrowserRouter>
-        <AppRouter />
-      </BrowserRouter>
+      <WorkspaceSessionProvider>
+        <BrowserRouter>
+          <AppRouter />
+        </BrowserRouter>
+      </WorkspaceSessionProvider>
     </AppProviders>
   </StrictMode>,
 )

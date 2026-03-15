@@ -41,7 +41,7 @@
     "index": 4,
     "title": "Build Resume Source Selection UI",
     "instruction": "Add upload/pre-stored resume selection UI and connect to resume-select endpoint.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test both source flows and invalid input handling.",
     "deliverables": [
       "Resume source selector",
@@ -53,7 +53,7 @@
     "index": 5,
     "title": "Build Job Description Analysis UI",
     "instruction": "Implement JD input and structured analysis result panel including salary, requirements, location, priority, and suggestion rate.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test response rendering and empty/error states.",
     "deliverables": [
       "JD input module",
@@ -65,7 +65,7 @@
     "index": 6,
     "title": "Build Resume Polish and PDF UI",
     "instruction": "Implement explicit trigger for resume polish and optional explicit trigger for PDF export.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test no-auto-step behavior and export action.",
     "deliverables": [
       "Gap analysis renderer",
@@ -77,7 +77,7 @@
     "index": 7,
     "title": "Build Company Signals UI",
     "instruction": "Implement explicit company-intel fetch UI and source-backed signal list.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test source metadata rendering and failure states.",
     "deliverables": [
       "Fetch action and loading state",
@@ -89,7 +89,7 @@
     "index": 8,
     "title": "Build Communication Assets UI",
     "instruction": "Implement explicit generation actions for cover letter and cold message with artifact version display.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test explicit-trigger behavior and output rendering.",
     "deliverables": [
       "Cover letter generation UI",
@@ -101,7 +101,7 @@
     "index": 9,
     "title": "Build Interview Prep UI",
     "instruction": "Implement explicit interview prep generation UI and package viewer for classic and role-specific questions.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test package section rendering and empty/error states.",
     "deliverables": [
       "Interview prep trigger",

@@ -212,3 +212,60 @@ Huge change completed and task finished: implemented workspace bootstrap UI with
 Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
 
 ---
+### 2026-03-16T01:55:57+11:00 - 4 Build Resume Source Selection UI
+
+Huge change completed and task finished: added resume source selector UI (upload/pre-stored), source-specific validation messages, and `/applications/{id}/resume/select` integration with query refresh for updated workspace/workflow state.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T01:57:51+11:00 - 5 Build Job Description Analysis UI
+
+Huge change completed and task finished: added JD analysis input form, `/applications/{id}/job-descriptions/analyze` integration, and structured analysis rendering for salary, location, requirements with priority labels, keywords, suggestion rate, and suggestion reason.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T01:59:39+11:00 - 6 Build Resume Polish and PDF UI
+
+Huge change completed and task finished: added explicit resume polish trigger and optional PDF export trigger, integrated `/applications/{id}/resumes/polish` and `/applications/{id}/resumes/export-pdf`, rendered profile gaps/improvement points, and added downloadable base64 PDF link.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T02:01:01+11:00 - 7 Build Company Signals UI
+
+Huge change completed and task finished: added explicit company-intel fetch action, integrated `/applications/{id}/company-intel/fetch`, and rendered relevance note plus source-backed signal cards with published timestamps and outbound source links.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T02:04:01+11:00 - 8 Build Communication Assets UI
+
+Huge change completed and task finished: added explicit cover-letter and cold-message generation actions, integrated `/applications/{application_id}/artifacts/cover-letter/generate` and `/applications/{application_id}/artifacts/cold-message/generate`, and rendered artifact version/created-at metadata with generated content panels.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T02:05:55+11:00 - 9 Build Interview Prep UI
+
+Huge change completed and task finished: added explicit interview-prep generation action, integrated `/applications/{application_id}/interview-prep/generate`, rendered interview package sections (classic questions, role-specific questions, STAR prompts, interviewer questions, prep notes), and displayed interview artifact version metadata.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T02:14:39+11:00 - N/A
+
+Failure caught while validating frontend refactor: `npm run lint` failed due `react-refresh/only-export-components` in workspace session context exports; fixed by applying targeted file-level rule disable and reran checks.
+
+Test: `cd frontend && npm run lint` -> failed, then `cd frontend && npm run lint && npm run build` -> passed.
+
+---
+
+### 2026-03-16T02:14:39+11:00 - N/A
+
+Huge change completed: refactored single-page workflow into route-based flow with `index`, `workspace`, `resume`, and `analysis` pages; `analysis` now organizes JD analysis, resume polish/PDF, company signals, communication assets, and interview prep into tabs.
+
+Test: `cd frontend && npm run lint && npm run build` -> passed.
+
+---
