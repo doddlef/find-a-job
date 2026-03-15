@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import App from '@/App'
+import { PageLoadingSkeleton } from '@/components/feedback/loading-panels'
 
 const IndexPage = lazy(() =>
   import('@/features/workspace/pages/index-page').then((module) => ({
@@ -25,13 +26,15 @@ const AnalysisPage = lazy(() =>
 )
 
 export function AppRouter() {
+  const fallback = <PageLoadingSkeleton />
+
   return (
     <Routes>
       <Route path="/" element={<App />}>
         <Route
           index
           element={
-            <Suspense fallback={<p className="mx-auto max-w-6xl px-6 py-10 text-sm">Loading...</p>}>
+            <Suspense fallback={fallback}>
               <IndexPage />
             </Suspense>
           }
@@ -39,7 +42,7 @@ export function AppRouter() {
         <Route
           path="workspace"
           element={
-            <Suspense fallback={<p className="mx-auto max-w-6xl px-6 py-10 text-sm">Loading...</p>}>
+            <Suspense fallback={fallback}>
               <WorkspacePage />
             </Suspense>
           }
@@ -47,7 +50,7 @@ export function AppRouter() {
         <Route
           path="resume"
           element={
-            <Suspense fallback={<p className="mx-auto max-w-6xl px-6 py-10 text-sm">Loading...</p>}>
+            <Suspense fallback={fallback}>
               <ResumePage />
             </Suspense>
           }
@@ -55,7 +58,7 @@ export function AppRouter() {
         <Route
           path="analysis"
           element={
-            <Suspense fallback={<p className="mx-auto max-w-6xl px-6 py-10 text-sm">Loading...</p>}>
+            <Suspense fallback={fallback}>
               <AnalysisPage />
             </Suspense>
           }

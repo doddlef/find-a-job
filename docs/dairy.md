@@ -269,3 +269,24 @@ Huge change completed: refactored single-page workflow into route-based flow wit
 Test: `cd frontend && npm run lint && npm run build` -> passed.
 
 ---
+### 2026-03-16T02:18:15+11:00 - 10 Enforce Frontend Workflow Gate UX
+
+Huge change completed and task finished: added UI-level workflow gating in analysis tabs by deriving completed steps from workflow state, disabled downstream action buttons until prerequisites are done, and added gate explanation messages for JD analysis, resume polish/PDF, company signals, communication assets, and interview prep.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T02:21:04+11:00 - 11 Frontend Quality Hardening
+
+Huge change completed and task finished: added reusable `AppErrorBoundary`, request-level notifications via API request events + toast center, and shared loading skeleton patterns (`PageLoadingSkeleton`, `CardLoadingSkeleton`) integrated into route lazy fallbacks and workflow pages.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T02:22:12+11:00 - 12 Frontend Final Verification and Docs Sync
+
+Task finished: ran final frontend verification checks and synchronized frontend documentation with current routed flow (`/`, `/workspace`, `/resume`, `/analysis`), tabbed analysis UX, lazy route loading, workflow gating behavior, and quality hardening patterns.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---

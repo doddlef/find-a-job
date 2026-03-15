@@ -2,7 +2,8 @@
 
 ## Goal
 
-The frontend is a web application for job-application workflow orchestration. It lets users run each step explicitly (no auto-step), from JD analysis to resume polish, company intel, communication assets, and interview prep.
+The frontend is a web application for job-application workflow orchestration.  
+All workflow actions are explicit (no auto-step), and the UI enforces prerequisite gates before users can run downstream actions.
 
 ## Tech Stack
 
@@ -16,12 +17,20 @@ The frontend is a web application for job-application workflow orchestration. It
 
 ## Scope (V1)
 
-- Create/select workspace context from backend workspace APIs.
-- Submit job descriptions and display structured analysis results.
-- Trigger resume polish and optional PDF export.
-- Trigger company signal collection and present source-backed summaries.
-- Trigger cover letter/cold message generation on explicit user action.
-- Trigger interview prep package generation.
+- Route-based flow:
+  - `/` index page
+  - `/workspace` choose/create/load workspace
+  - `/resume` upload/pre-stored resume selection
+  - `/analysis` tabbed execution page
+- Analysis tabs:
+  - JD analysis
+  - Resume polish + optional PDF export
+  - Company signals
+  - Communication assets
+  - Interview prep package
+- UI-level workflow gate messaging and disabled controls for blocked steps.
+- Request-level toast notifications for mutation outcomes.
+- Reusable error boundary and loading skeleton patterns.
 
 ## Architecture Notes
 
@@ -30,6 +39,8 @@ The frontend is a web application for job-application workflow orchestration. It
 - Keep API contracts aligned with `docs/endpoint.md`.
 - Centralize HTTP and typed response handling in a shared API client layer.
 - Keep presentation components and workflow action logic separated.
+- Persist active `application_id` in a shared workspace session context.
+- Use route-level lazy loading via `React.lazy` + `Suspense`.
 
 ## Non-Goals (Current Stage)
 

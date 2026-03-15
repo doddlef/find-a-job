@@ -113,7 +113,7 @@
     "index": 10,
     "title": "Enforce Frontend Workflow Gate UX",
     "instruction": "Enforce UI-level step gating so downstream actions remain disabled until prerequisite step completion.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test gate behavior across full flow.",
     "deliverables": [
       "Step gate state logic",
@@ -125,7 +125,7 @@
     "index": 11,
     "title": "Frontend Quality Hardening",
     "instruction": "Add reusable error boundary, request-level notifications, and loading skeleton patterns.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test fallback and notification behavior.",
     "deliverables": [
       "Error boundary",
@@ -137,7 +137,7 @@
     "index": 12,
     "title": "Frontend Final Verification and Docs Sync",
     "instruction": "Run full frontend checks and sync frontend docs plus any changed endpoint references.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint and any added test suites; confirm green status.",
     "deliverables": [
       "Passing frontend checks",

@@ -113,7 +113,7 @@ class ApplicationWorkspaceResponse(BaseModel):
 
 
 class ApplicationCreateRequest(BaseModel):
-    """Create workspace request payload."""
+    """Create a workspace request payload."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 

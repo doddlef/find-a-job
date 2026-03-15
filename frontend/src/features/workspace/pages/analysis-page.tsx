@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
+import { CardLoadingSkeleton } from '@/components/feedback/loading-panels'
 import { useWorkspaceSession } from '@/features/workspace/workspace-session'
 import { ApiClientError } from '@/lib/api/types'
 import {
@@ -100,6 +101,11 @@ function WorkflowStateTable({ workflowState }: { workflowState: WorkflowStepStat
   )
 }
 
+function GateNotice({ message }: { message: string | null }) {
+  if (!message) return null
+  return <p className="text-sm text-muted-foreground">{message}</p>
+}
+
 export function AnalysisPage() {
   const queryClient = useQueryClient()
   const { applicationId } = useWorkspaceSession()
@@ -187,6 +193,35 @@ export function AnalysisPage() {
     if (workspaceQuery.data?.workflow_state) return workspaceQuery.data.workflow_state
     return []
   }, [workflowQuery.data?.workflow_state, workspaceQuery.data?.workflow_state])
+
+  const doneSteps = useMemo(() => {
+    return new Set(
+      effectiveWorkflow.filter((item) => item.progress === 'done').map((item) => item.step),
+    )
+  }, [effectiveWorkflow])
+
+  const canAnalyzeJd = doneSteps.has('resume_selected')
+  const canPolish = doneSteps.has('jd_analyzed')
+  const canExportPdf = doneSteps.has('resume_polished')
+  const canFetchCompanyIntel = doneSteps.has('resume_polished')
+  const canGenerateCommunication = doneSteps.has('company_intel_fetched')
+  const canGenerateInterviewPrep = doneSteps.has('communication_generated')
+
+  const jdGateMessage = canAnalyzeJd
+    ? null
+    : 'JD analysis is locked until resume selection is completed.'
+  const polishGateMessage = canPolish
+    ? null
+    : 'Resume polish is locked until JD analysis is completed.'
+  const companyGateMessage = canFetchCompanyIntel
+    ? null
+    : 'Company signals are locked until resume polish is completed.'
+  const communicationGateMessage = canGenerateCommunication
+    ? null
+    : 'Communication assets are locked until company signals are fetched.'
+  const interviewGateMessage = canGenerateInterviewPrep
+    ? null
+    : 'Interview prep is locked until communication assets are generated.'
 
   const effectiveAnalysis: JobDescriptionAnalysis | null =
     jdAnalysisMutation.data?.analysis ?? workspaceQuery.data?.job_description_analysis ?? null
@@ -298,7 +333,7 @@ export function AnalysisPage() {
 
         <article className="rounded-xl border border-border bg-card p-6 shadow-sm">
           <h2 className="mb-3 text-xl font-semibold tracking-tight">Workflow State</h2>
-          {workflowQuery.isLoading ? <p className="text-sm">Loading workflow state...</p> : null}
+          {workflowQuery.isLoading ? <CardLoadingSkeleton /> : null}
           {workflowQuery.error ? (
             <p className="text-sm text-destructive">{renderError(workflowQuery.error)}</p>
           ) : null}
@@ -349,10 +384,11 @@ export function AnalysisPage() {
                     placeholder="Paste full JD text..."
                   />
                 </label>
-                <Button type="submit" disabled={jdAnalysisMutation.isPending}>
+                <Button type="submit" disabled={jdAnalysisMutation.isPending || !canAnalyzeJd}>
                   {jdAnalysisMutation.isPending ? 'Analyzing...' : 'Analyze JD'}
                 </Button>
               </form>
+              <GateNotice message={jdGateMessage} />
               {jdValidationError ? <p className="text-sm text-destructive">{jdValidationError}</p> : null}
               {jdAnalysisMutation.error ? (
                 <p className="text-sm text-destructive">{renderError(jdAnalysisMutation.error)}</p>
@@ -410,13 +446,23 @@ export function AnalysisPage() {
           {activeTab === 'polish' ? (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-3">
-                <Button onClick={onPolishResume} disabled={resumePolishMutation.isPending}>
+                <Button onClick={onPolishResume} disabled={resumePolishMutation.isPending || !canPolish}>
                   {resumePolishMutation.isPending ? 'Polishing...' : 'Polish Resume'}
                 </Button>
-                <Button onClick={onExportPdf} variant="outline" disabled={resumePdfMutation.isPending}>
+                <Button
+                  onClick={onExportPdf}
+                  variant="outline"
+                  disabled={resumePdfMutation.isPending || !canExportPdf}
+                >
                   {resumePdfMutation.isPending ? 'Exporting...' : 'Export PDF'}
                 </Button>
               </div>
+              <GateNotice message={polishGateMessage} />
+              {!canExportPdf ? (
+                <p className="text-sm text-muted-foreground">
+                  PDF export is locked until resume polish is completed.
+                </p>
+              ) : null}
               {resumePolishValidationError ? (
                 <p className="text-sm text-destructive">{resumePolishValidationError}</p>
               ) : null}
@@ -471,9 +517,13 @@ export function AnalysisPage() {
 
           {activeTab === 'company' ? (
             <div className="space-y-4">
-              <Button onClick={onFetchCompanyIntel} disabled={companyIntelMutation.isPending}>
+              <Button
+                onClick={onFetchCompanyIntel}
+                disabled={companyIntelMutation.isPending || !canFetchCompanyIntel}
+              >
                 {companyIntelMutation.isPending ? 'Fetching...' : 'Fetch Company Signals'}
               </Button>
+              <GateNotice message={companyGateMessage} />
               {companyIntelValidationError ? (
                 <p className="text-sm text-destructive">{companyIntelValidationError}</p>
               ) : null}
@@ -526,17 +576,21 @@ export function AnalysisPage() {
           {activeTab === 'communication' ? (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-3">
-                <Button onClick={onGenerateCoverLetter} disabled={coverLetterMutation.isPending}>
+                <Button
+                  onClick={onGenerateCoverLetter}
+                  disabled={coverLetterMutation.isPending || !canGenerateCommunication}
+                >
                   {coverLetterMutation.isPending ? 'Generating...' : 'Generate Cover Letter'}
                 </Button>
                 <Button
                   onClick={onGenerateColdMessage}
-                  disabled={coldMessageMutation.isPending}
+                  disabled={coldMessageMutation.isPending || !canGenerateCommunication}
                   variant="outline"
                 >
                   {coldMessageMutation.isPending ? 'Generating...' : 'Generate Cold Message'}
                 </Button>
               </div>
+              <GateNotice message={communicationGateMessage} />
               {communicationValidationError ? (
                 <p className="text-sm text-destructive">{communicationValidationError}</p>
               ) : null}
@@ -591,11 +645,15 @@ export function AnalysisPage() {
 
           {activeTab === 'interview' ? (
             <div className="space-y-4">
-              <Button onClick={onGenerateInterviewPrep} disabled={interviewPrepMutation.isPending}>
+              <Button
+                onClick={onGenerateInterviewPrep}
+                disabled={interviewPrepMutation.isPending || !canGenerateInterviewPrep}
+              >
                 {interviewPrepMutation.isPending
                   ? 'Generating interview prep...'
                   : 'Generate Interview Prep Package'}
               </Button>
+              <GateNotice message={interviewGateMessage} />
               {interviewPrepValidationError ? (
                 <p className="text-sm text-destructive">{interviewPrepValidationError}</p>
               ) : null}

@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
+import { CardLoadingSkeleton } from '@/components/feedback/loading-panels'
 import { useWorkspaceSession } from '@/features/workspace/workspace-session'
 import { ApiClientError } from '@/lib/api/types'
 import { createWorkspace, getWorkspace, type ApplicationWorkspace } from '@/lib/api/workspace'
@@ -124,7 +125,7 @@ export function WorkspacePage() {
 
       <article className="rounded-xl border border-border bg-card p-6 shadow-sm lg:col-span-2">
         <h2 className="mb-2 text-xl font-semibold tracking-tight">Current Workspace</h2>
-        {workspaceQuery.isLoading ? <p className="text-sm">Loading workspace...</p> : null}
+        {workspaceQuery.isLoading ? <CardLoadingSkeleton /> : null}
         {workspaceQuery.error ? (
           <p className="text-sm text-destructive">{renderError(workspaceQuery.error)}</p>
         ) : null}
