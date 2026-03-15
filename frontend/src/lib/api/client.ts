@@ -26,12 +26,14 @@ function isApiErrorResponse(payload: unknown): payload is ApiErrorResponse {
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const method = init?.method?.toUpperCase() ?? 'GET'
+  const headers = new Headers(init?.headers ?? {})
+  const isFormDataBody = init?.body instanceof FormData
+  if (!isFormDataBody && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
   const response = await fetch(buildUrl(path), {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
+    headers,
   })
 
   const payload = (await response.json().catch(() => ({}))) as unknown

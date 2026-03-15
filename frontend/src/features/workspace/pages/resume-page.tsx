@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { ChangeEvent, DragEvent, FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
@@ -10,9 +10,9 @@ import { ApiClientError } from '@/lib/api/types'
 import {
   getWorkspace,
   selectResumeSource,
+  uploadResumeFile,
   type ApplicationWorkspace,
   type ResumeSelectRequest,
-  type ResumeSource,
 } from '@/lib/api/workspace'
 
 function renderError(error: unknown) {
@@ -21,12 +21,16 @@ function renderError(error: unknown) {
   return 'Unknown error'
 }
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+const ALLOWED_UPLOAD_EXTENSIONS = ['.pdf', '.docx']
+
 export function ResumePage() {
   const queryClient = useQueryClient()
   const { applicationId } = useWorkspaceSession()
-  const [resumeSource, setResumeSource] = useState<ResumeSource>('upload')
-  const [uploadRawText, setUploadRawText] = useState('')
-  const [uploadFileName, setUploadFileName] = useState('')
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [isDragOver, setIsDragOver] = useState(false)
+  const [extractedRawTextDraft, setExtractedRawTextDraft] = useState<string | null>(null)
   const [preStoredResumeId, setPreStoredResumeId] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
 
@@ -50,33 +54,97 @@ export function ResumePage() {
     },
   })
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const uploadMutation = useMutation({
+    mutationFn: ({ appId, file }: { appId: string; file: File }) => uploadResumeFile(appId, file),
+    onSuccess: (data, variables) => {
+      setValidationError(null)
+      setSelectedFile(null)
+      setExtractedRawTextDraft(data.resume?.raw_text ?? '')
+      void queryClient.invalidateQueries({
+        queryKey: ['workspace', variables.appId],
+      })
+      void queryClient.invalidateQueries({
+        queryKey: ['workspace-workflow', variables.appId],
+      })
+    },
+  })
+
+  const validateFile = (file: File): string | null => {
+    const lower = file.name.toLowerCase()
+    const allowed = ALLOWED_UPLOAD_EXTENSIONS.some((ext) => lower.endsWith(ext))
+    if (!allowed) return 'Only PDF or DOCX files are supported.'
+    if (file.size > MAX_UPLOAD_BYTES) return 'File exceeds 5MB client-side upload limit.'
+    return null
+  }
+
+  const onFileSelected = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const error = validateFile(file)
+    if (error) {
+      setValidationError(error)
+      setSelectedFile(null)
+      return
+    }
+    setValidationError(null)
+    setSelectedFile(file)
+  }
+
+  const onDropFile = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    setIsDragOver(false)
+    const file = event.dataTransfer.files?.[0]
+    if (!file) return
+    const error = validateFile(file)
+    if (error) {
+      setValidationError(error)
+      setSelectedFile(null)
+      return
+    }
+    setValidationError(null)
+    setSelectedFile(file)
+  }
+
+  const onUploadFile = () => {
+    if (!applicationId) {
+      setValidationError('Create or load a workspace first.')
+      return
+    }
+    if (!selectedFile) {
+      setValidationError('Choose a PDF or DOCX file first.')
+      return
+    }
+    uploadMutation.mutate({ appId: applicationId, file: selectedFile })
+  }
+
+  const onSaveEditedExtractedText = () => {
+    if (!applicationId) {
+      setValidationError('Create or load a workspace first.')
+      return
+    }
+    const rawText = (extractedRawTextDraft ?? workspaceQuery.data?.resume?.raw_text ?? '').trim()
+    if (!rawText) {
+      setValidationError('Extracted text cannot be empty when saving.')
+      return
+    }
+    const fileName = workspaceQuery.data?.resume?.file_name ?? selectedFile?.name
+    resumeSelectMutation.mutate({
+      appId: applicationId,
+      payload: {
+        source: 'upload',
+        raw_text: rawText,
+        ...(fileName ? { file_name: fileName } : {}),
+      },
+    })
+  }
+
+  const onSubmitPreStored = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (!applicationId) {
       setValidationError('Create or load a workspace first.')
       return
     }
-
-    if (resumeSource === 'upload') {
-      const rawText = uploadRawText.trim()
-      const fileName = uploadFileName.trim()
-      if (!rawText && !fileName) {
-        setValidationError('Upload source requires raw text or file name.')
-        return
-      }
-
-      resumeSelectMutation.mutate({
-        appId: applicationId,
-        payload: {
-          source: 'upload',
-          ...(rawText ? { raw_text: rawText } : {}),
-          ...(fileName ? { file_name: fileName } : {}),
-        },
-      })
-      return
-    }
-
     const resumeId = preStoredResumeId.trim()
     if (!resumeId) {
       setValidationError('Pre-stored source requires resume ID.')
@@ -111,78 +179,103 @@ export function ResumePage() {
       <article className="rounded-xl border border-border bg-card p-6 shadow-sm">
         <h1 className="mb-2 text-2xl font-semibold tracking-tight">Upload Resume</h1>
         <p className="mb-5 text-sm text-muted-foreground">
-          Select uploaded or pre-stored resume source for application{' '}
+          Upload PDF/DOCX or use a pre-stored resume for application{' '}
           <span className="font-mono">{applicationId}</span>.
         </p>
 
-        <form className="space-y-4" onSubmit={onSubmit}>
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="resume-source"
-                checked={resumeSource === 'upload'}
-                onChange={() => setResumeSource('upload')}
-              />
-              Upload
-            </label>
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="resume-source"
-                checked={resumeSource === 'pre_stored'}
-                onChange={() => setResumeSource('pre_stored')}
-              />
-              Pre-stored
-            </label>
+        <section className="space-y-4 rounded-lg border border-border p-4">
+          <h2 className="text-sm font-semibold">Upload Resume File</h2>
+          <div
+            role="button"
+            tabIndex={0}
+            onDragOver={(event) => {
+              event.preventDefault()
+              setIsDragOver(true)
+            }}
+            onDragLeave={() => setIsDragOver(false)}
+            onDrop={onDropFile}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                fileInputRef.current?.click()
+              }
+            }}
+            className={`cursor-pointer rounded-lg border border-dashed p-5 text-sm ${
+              isDragOver
+                ? 'border-foreground bg-muted/40'
+                : 'border-border bg-muted/10 hover:bg-muted/30'
+            }`}
+          >
+            <p className="font-medium">Drag & drop PDF/DOCX here, or click to choose</p>
+            <p className="mt-1 text-xs text-muted-foreground">Max file size: 5MB</p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="hidden"
+              onChange={onFileSelected}
+            />
           </div>
-
-          {resumeSource === 'upload' ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1 sm:col-span-2">
-                <span className="text-sm font-medium">Raw resume text (optional if file name provided)</span>
-                <textarea
-                  className="min-h-28 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  value={uploadRawText}
-                  onChange={(event) => setUploadRawText(event.target.value)}
-                  placeholder="Paste resume text..."
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium">File name (optional if raw text provided)</span>
-                <input
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  value={uploadFileName}
-                  onChange={(event) => setUploadFileName(event.target.value)}
-                  placeholder="resume.pdf"
-                />
-              </label>
-            </div>
-          ) : (
-            <label className="block max-w-md space-y-1">
-              <span className="text-sm font-medium">Pre-stored resume ID</span>
-              <input
-                className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
-                value={preStoredResumeId}
-                onChange={(event) => setPreStoredResumeId(event.target.value)}
-                placeholder="resume_123"
-              />
-            </label>
-          )}
-
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={resumeSelectMutation.isPending}>
-              {resumeSelectMutation.isPending ? 'Saving...' : 'Save resume source'}
+            <Button type="button" onClick={onUploadFile} disabled={uploadMutation.isPending}>
+              {uploadMutation.isPending ? 'Uploading...' : 'Upload resume file'}
             </Button>
             <Button asChild variant="outline">
               <Link to="/analysis">Next: Analysis Tabs</Link>
             </Button>
           </div>
+          {selectedFile ? (
+            <p className="text-xs text-muted-foreground">
+              Selected file: {selectedFile.name} ({Math.ceil(selectedFile.size / 1024)} KB)
+            </p>
+          ) : null}
+        </section>
+
+        <section className="mt-4 space-y-3 rounded-lg border border-border p-4">
+          <h2 className="text-sm font-semibold">Extracted Text Preview</h2>
+          <textarea
+            className="min-h-36 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            placeholder="Upload a resume file to preview extracted text..."
+            value={extractedRawTextDraft ?? workspaceQuery.data?.resume?.raw_text ?? ''}
+            onChange={(event) => setExtractedRawTextDraft(event.target.value)}
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button
+              type="button"
+              onClick={onSaveEditedExtractedText}
+              disabled={
+                resumeSelectMutation.isPending ||
+                workspaceQuery.data?.resume?.source !== 'upload'
+              }
+            >
+              {resumeSelectMutation.isPending ? 'Saving...' : 'Save edited extracted text'}
+            </Button>
+          </div>
+        </section>
+
+        <form className="mt-4 space-y-4 rounded-lg border border-border p-4" onSubmit={onSubmitPreStored}>
+          <h2 className="text-sm font-semibold">Use Pre-stored Resume</h2>
+          <label className="block max-w-md space-y-1">
+            <span className="text-sm font-medium">Pre-stored resume ID</span>
+            <input
+              className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
+              value={preStoredResumeId}
+              onChange={(event) => setPreStoredResumeId(event.target.value)}
+              placeholder="resume_123"
+            />
+          </label>
+          <Button type="submit" variant="outline" disabled={resumeSelectMutation.isPending}>
+            Load pre-stored resume
+          </Button>
         </form>
 
         {validationError ? <p className="mt-3 text-sm text-destructive">{validationError}</p> : null}
         {resumeSelectMutation.error ? (
           <p className="mt-3 text-sm text-destructive">{renderError(resumeSelectMutation.error)}</p>
+        ) : null}
+        {uploadMutation.error ? (
+          <p className="mt-3 text-sm text-destructive">{renderError(uploadMutation.error)}</p>
         ) : null}
         {workspaceQuery.isLoading ? <CardLoadingSkeleton /> : null}
         {workspaceQuery.error ? (
@@ -199,6 +292,18 @@ export function ResumePage() {
               <span className="text-muted-foreground">Resume ID:</span>{' '}
               <span className="font-mono">{workspaceQuery.data.resume.resume_id}</span>
             </p>
+            {workspaceQuery.data.resume.file_name ? (
+              <p>
+                <span className="text-muted-foreground">File:</span>{' '}
+                {workspaceQuery.data.resume.file_name}
+              </p>
+            ) : null}
+            {workspaceQuery.data.resume.file_size_bytes ? (
+              <p>
+                <span className="text-muted-foreground">File size:</span>{' '}
+                {Math.ceil(workspaceQuery.data.resume.file_size_bytes / 1024)} KB
+              </p>
+            ) : null}
           </div>
         ) : null}
       </article>

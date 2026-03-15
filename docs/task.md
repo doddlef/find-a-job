@@ -194,7 +194,7 @@
     "index": 17,
     "title": "Wire Upload-Based Resume Flow Into Existing Steps",
     "instruction": "Update resume selection and downstream services so JD/polish/communication/interview steps consume extracted upload text without manual paste.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run integration tests proving uploaded resume text is used by polish and generation steps end-to-end.",
     "deliverables": [
       "Upload flow integrated with workflow gate transitions",
@@ -206,7 +206,7 @@
     "index": 18,
     "title": "Upgrade Polished Resume PDF Generation",
     "instruction": "Replace placeholder PDF payload generation with formatted PDF rendering from polish output and include stable file naming/metadata.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests validating exported content is a valid PDF payload and contains expected sections from polish output.",
     "deliverables": [
       "Improved resume PDF renderer",
@@ -218,7 +218,7 @@
     "index": 19,
     "title": "Build Frontend Resume Upload Experience",
     "instruction": "Add file upload UI (PDF/DOCX) with drag-and-drop or picker, validation feedback, upload progress, and extracted-text preview/edit support.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run frontend build/lint and component/integration checks for upload success, validation errors, and extracted text preview.",
     "deliverables": [
       "Resume upload component in workflow",
@@ -230,7 +230,7 @@
     "index": 20,
     "title": "Embed Step State Into Analysis Tabs",
     "instruction": "Refactor analysis tab headers to show per-step state icons/badges (pending/in_progress/done/blocked) and remove dependence on separate workflow state table.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run frontend build/lint and verify tab-state rendering against workflow transitions and gated states.",
     "deliverables": [
       "Tab state icon/badge mapping",
@@ -242,12 +242,62 @@
     "index": 21,
     "title": "Phase Verification and Documentation Sync",
     "instruction": "Run full backend/frontend verification for upload-to-prep flow and sync docs/endpoint.md and frontend/docs with new upload endpoints and UX behavior.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run full backend test suite plus frontend build/lint and manual E2E smoke from upload to interview prep.",
     "deliverables": [
       "Verified upload-to-analysis E2E flow",
       "Updated endpoint documentation",
       "Updated frontend docs for tab-state and upload UX"
+    ]
+  },
+  {
+    "index": 22,
+    "title": "Add Database Migration Framework",
+    "instruction": "Introduce Alembic migrations for PostgreSQL schema management and replace repository-side runtime schema creation. App startup must not execute CREATE TABLE side effects.",
+    "progress": "in_progress",
+    "test_requirement": "Run `alembic upgrade head`, run API smoke tests on migrated schema, run `alembic downgrade -1` then `alembic upgrade head` to verify reversible migration path.",
+    "deliverables": [
+      "Alembic setup and initial migration",
+      "Removal of runtime schema creation from repository initialization",
+      "Startup path without CREATE TABLE side effects",
+      "Migration runbook in docs with upgrade/downgrade commands"
+    ]
+  },
+  {
+    "index": 23,
+    "title": "Add Prompt and Model Version Registry",
+    "instruction": "Version and centralize prompts and model settings per workflow step. Persist and return `prompt_key`, `prompt_version`, and `model_id` on generated outputs.",
+    "progress": "pending",
+    "test_requirement": "Run tests validating generated artifact storage and API responses include `prompt_key`, `prompt_version`, and `model_id`, and reject unknown prompt keys with stable errors.",
+    "deliverables": [
+      "Prompt registry module with step-keyed prompt versions",
+      "Per-step config keys",
+      "Artifact and domain schema updates for prompt and model traceability"
+    ]
+  },
+  {
+    "index": 24,
+    "title": "Implement Idempotency Keys for Mutating APIs",
+    "instruction": "Support `Idempotency-Key` on POST generation endpoints to prevent duplicate artifacts on retries and timeouts. Scope keys by endpoint and application_id.",
+    "progress": "pending",
+    "test_requirement": "Run API tests for same key + same payload (same response/version), same key + different payload (`409` conflict), and key expiration behavior.",
+    "deliverables": [
+      "Idempotency request handling with `Idempotency-Key` header",
+      "Persistence for idempotency records",
+      "Defined TTL policy for idempotency records",
+      "Coverage for cover-letter, cold-message, and interview-prep endpoints"
+    ]
+  },
+  {
+    "index": 25,
+    "title": "Standardize Local Dev Commands and Environment",
+    "instruction": "Add consistent local developer commands and environment bootstrapping to reduce test/runtime drift across shells and virtual environments.",
+    "progress": "pending",
+    "test_requirement": "Run standardized setup/test commands from a clean shell and verify backend tests and frontend lint/build succeed using documented workflow.",
+    "deliverables": [
+      "One-command setup and test entrypoints (for example Makefile targets)",
+      "Documented required virtual environment activation and dependency install flow",
+      "Updated docs with canonical backend/frontend run and test commands"
     ]
   }
 ]

@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
-import { CardLoadingSkeleton } from '@/components/feedback/loading-panels'
 import { useWorkspaceSession } from '@/features/workspace/workspace-session'
 import { ApiClientError } from '@/lib/api/types'
 import {
@@ -24,10 +23,10 @@ import {
   type JobDescriptionAnalysis,
   type ResumeExportPdfResult,
   type ResumePolishResult,
-  type WorkflowStepState,
 } from '@/lib/api/workspace'
 
 type AnalysisTab = 'jd' | 'polish' | 'company' | 'communication' | 'interview'
+type StepVisualState = 'pending' | 'in_progress' | 'done' | 'blocked'
 
 function formatDate(value: string) {
   const date = new Date(value)
@@ -72,38 +71,43 @@ function latestArtifact(artifacts: GeneratedArtifact[], type: GeneratedArtifact[
   return items.reduce((current, next) => (next.version > current.version ? next : current))
 }
 
-function WorkflowStateTable({ workflowState }: { workflowState: WorkflowStepState[] }) {
-  if (!workflowState.length) {
-    return <p className="text-sm text-muted-foreground">No workflow state yet.</p>
-  }
-
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-muted/40 text-muted-foreground">
-          <tr>
-            <th className="px-3 py-2 font-medium">Step</th>
-            <th className="px-3 py-2 font-medium">Progress</th>
-            <th className="px-3 py-2 font-medium">Updated</th>
-          </tr>
-        </thead>
-        <tbody>
-          {workflowState.map((item) => (
-            <tr key={item.step} className="border-t border-border">
-              <td className="px-3 py-2 font-mono text-xs sm:text-sm">{item.step}</td>
-              <td className="px-3 py-2">{item.progress}</td>
-              <td className="px-3 py-2 text-muted-foreground">{formatDate(item.updated_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 function GateNotice({ message }: { message: string | null }) {
   if (!message) return null
   return <p className="text-sm text-muted-foreground">{message}</p>
+}
+
+function StepStateBadge({ state }: { state: StepVisualState }) {
+  const styles: Record<StepVisualState, { label: string; icon: string; className: string }> = {
+    pending: {
+      label: 'Pending',
+      icon: '○',
+      className: 'bg-muted text-muted-foreground',
+    },
+    in_progress: {
+      label: 'In Progress',
+      icon: '◔',
+      className: 'bg-amber-100 text-amber-700',
+    },
+    done: {
+      label: 'Done',
+      icon: '✓',
+      className: 'bg-emerald-100 text-emerald-700',
+    },
+    blocked: {
+      label: 'Blocked',
+      icon: '!',
+      className: 'bg-rose-100 text-rose-700',
+    },
+  }
+  const style = styles[state]
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium ${style.className}`}
+    >
+      <span>{style.icon}</span>
+      <span>{style.label}</span>
+    </span>
+  )
 }
 
 export function AnalysisPage() {
@@ -223,6 +227,63 @@ export function AnalysisPage() {
     ? null
     : 'Interview prep is locked until communication assets are generated.'
 
+  const jdTabState: StepVisualState = jdAnalysisMutation.isPending
+    ? 'in_progress'
+    : doneSteps.has('jd_analyzed')
+      ? 'done'
+      : canAnalyzeJd
+        ? 'pending'
+        : 'blocked'
+  const polishTabState: StepVisualState =
+    resumePolishMutation.isPending || resumePdfMutation.isPending
+      ? 'in_progress'
+      : doneSteps.has('resume_polished')
+        ? 'done'
+        : canPolish
+          ? 'pending'
+          : 'blocked'
+  const companyTabState: StepVisualState = companyIntelMutation.isPending
+    ? 'in_progress'
+    : doneSteps.has('company_intel_fetched')
+      ? 'done'
+      : canFetchCompanyIntel
+        ? 'pending'
+        : 'blocked'
+  const communicationTabState: StepVisualState =
+    coverLetterMutation.isPending || coldMessageMutation.isPending
+      ? 'in_progress'
+      : doneSteps.has('communication_generated')
+        ? 'done'
+        : canGenerateCommunication
+          ? 'pending'
+          : 'blocked'
+  const interviewTabState: StepVisualState = interviewPrepMutation.isPending
+    ? 'in_progress'
+    : doneSteps.has('interview_prep_generated')
+      ? 'done'
+      : canGenerateInterviewPrep
+        ? 'pending'
+        : 'blocked'
+
+  const tabItems: Array<{ id: AnalysisTab; label: string; state: StepVisualState }> = [
+    { id: 'jd', label: 'JD Analysis', state: jdTabState },
+    { id: 'polish', label: 'Resume Polish', state: polishTabState },
+    { id: 'company', label: 'Company Signals', state: companyTabState },
+    { id: 'communication', label: 'Communication Assets', state: communicationTabState },
+    { id: 'interview', label: 'Interview Prep', state: interviewTabState },
+  ]
+
+  const trackedSteps = [
+    'resume_selected',
+    'jd_analyzed',
+    'resume_polished',
+    'company_intel_fetched',
+    'communication_generated',
+    'interview_prep_generated',
+  ]
+  const doneCount = trackedSteps.filter((step) => doneSteps.has(step)).length
+  const progressPercent = Math.round((doneCount / trackedSteps.length) * 100)
+
   const effectiveAnalysis: JobDescriptionAnalysis | null =
     jdAnalysisMutation.data?.analysis ?? workspaceQuery.data?.job_description_analysis ?? null
   const effectivePolish: ResumePolishResult | null =
@@ -332,44 +393,39 @@ export function AnalysisPage() {
         </article>
 
         <article className="rounded-xl border border-border bg-card p-6 shadow-sm">
-          <h2 className="mb-3 text-xl font-semibold tracking-tight">Workflow State</h2>
-          {workflowQuery.isLoading ? <CardLoadingSkeleton /> : null}
-          {workflowQuery.error ? (
-            <p className="text-sm text-destructive">{renderError(workflowQuery.error)}</p>
-          ) : null}
-          <WorkflowStateTable workflowState={effectiveWorkflow} />
-        </article>
-
-        <article className="rounded-xl border border-border bg-card p-6 shadow-sm">
           <h2 className="mb-4 text-xl font-semibold tracking-tight">Analysis Tabs</h2>
+          <div className="mb-4 rounded-lg border border-border bg-background p-3">
+            <div className="mb-2 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Workflow progress</span>
+              <span className="font-medium">{doneCount}/6 completed</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded bg-muted">
+              <div
+                className="h-full rounded bg-foreground/80 transition-all"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+            {workflowQuery.isLoading ? (
+              <p className="mt-2 text-xs text-muted-foreground">Refreshing workflow state...</p>
+            ) : null}
+            {workflowQuery.error ? (
+              <p className="mt-2 text-xs text-destructive">{renderError(workflowQuery.error)}</p>
+            ) : null}
+          </div>
           <div className="mb-5 flex flex-wrap gap-2">
-            <Button variant={activeTab === 'jd' ? 'default' : 'outline'} onClick={() => setActiveTab('jd')}>
-              JD Analysis
-            </Button>
-            <Button
-              variant={activeTab === 'polish' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('polish')}
-            >
-              Resume Polish
-            </Button>
-            <Button
-              variant={activeTab === 'company' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('company')}
-            >
-              Company Signals
-            </Button>
-            <Button
-              variant={activeTab === 'communication' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('communication')}
-            >
-              Communication Assets
-            </Button>
-            <Button
-              variant={activeTab === 'interview' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('interview')}
-            >
-              Interview Prep
-            </Button>
+            {tabItems.map((tab) => (
+              <Button
+                key={tab.id}
+                variant={activeTab === tab.id ? 'default' : 'outline'}
+                onClick={() => setActiveTab(tab.id)}
+                className="h-auto py-2"
+              >
+                <span className="flex items-center gap-2">
+                  <span>{tab.label}</span>
+                  <StepStateBadge state={tab.state} />
+                </span>
+              </Button>
+            ))}
           </div>
 
           {activeTab === 'jd' ? (

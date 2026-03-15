@@ -317,3 +317,62 @@ Huge change completed and task finished: introduced `resume_extraction_service` 
 Test: `source .venv/bin/activate && pytest -q` -> passed (63 passed).
 
 ---
+### 2026-03-16T10:20:32+11:00 - 17 Wire Upload-Based Resume Flow Into Existing Steps
+
+Task finished: added integration coverage proving upload-extracted resume text is consumed downstream. `tests/test_upload_flow_integration.py` validates that uploaded extraction content is used by resume polish (requirement match removes gap) and is passed into communication generation prompts. This confirms upload-based flow integration while preserving existing `/resume/select` compatibility.
+
+Test: `source .venv/bin/activate && pytest -q` -> passed (65 passed).
+
+---
+### 2026-03-16T10:22:47+11:00 - 18 Upgrade Polished Resume PDF Generation
+
+Failure caught during mandatory tests: updated PDF renderer uses ReportLab and generated PDF header version changed from `%PDF-1.4` to `%PDF-1.3`, causing strict header assertion failure. Updated test assertion to validate generic PDF signature `%PDF-` and keep content-section checks via text extraction.
+
+Test: `source .venv/bin/activate && pytest -q` -> failed, then passed after test update.
+
+---
+
+### 2026-03-16T10:22:47+11:00 - 18 Upgrade Polished Resume PDF Generation
+
+Huge change completed and task finished: replaced placeholder PDF byte-string assembly with formatted ReportLab rendering in `resume_polish_service`, including stable sections (`Resume Polish Summary`, `Profile Gaps`, `Improvement Points`), wrapped line layout, and multi-page safety behavior. Added dependency `reportlab`, updated endpoint docs, and strengthened export test to parse generated PDF text and verify section presence.
+
+Test: `source .venv/bin/activate && pytest -q` -> passed (65 passed).
+
+---
+### 2026-03-16T10:26:02+11:00 - 19 Build Frontend Resume Upload Experience
+
+Failure caught during mandatory frontend checks: lint failed due `react-hooks/set-state-in-effect` in resume preview synchronization logic. Reworked state flow to use a draft-with-query-fallback model and removed direct `setState` from effect.
+
+Test: `cd frontend && npm run lint` -> failed, then passed after fix; `cd frontend && npm run build` -> passed.
+
+---
+
+### 2026-03-16T10:26:02+11:00 - 19 Build Frontend Resume Upload Experience
+
+Huge change completed and task finished: implemented resume upload UX with drag/drop + file picker for PDF/DOCX, client-side type/size validation, upload action wired to `/applications/{id}/resume/upload`, extracted-text preview textarea, and save-edited-text flow via existing resume select API. Added multipart-aware API client header handling and resume metadata typing updates (`mime_type`, `file_size_bytes`).
+
+Test: `cd frontend && npm run lint` -> passed; `cd frontend && npm run build` -> passed.
+
+---
+### 2026-03-16T10:28:18+11:00 - 20 Embed Step State Into Analysis Tabs
+
+Huge change completed and task finished: removed standalone workflow state table from analysis page and embedded per-step status directly into tab titles with inline icon/badge states (`pending`, `in_progress`, `done`, `blocked`). Added compact overall workflow progress bar and kept gate messaging/action locking behavior for each tab section.
+
+Test: `cd frontend && npm run lint` -> passed; `cd frontend && npm run build` -> passed.
+
+---
+### 2026-03-16T10:33:38+11:00 - 21 Phase Verification and Documentation Sync
+
+Failure caught during manual API smoke verification: local loopback calls from test script were blocked by sandbox network policy (`httpx.ConnectError: [Errno 1] Operation not permitted`). Re-ran the same smoke flow with elevated permissions and verified all steps succeeded.
+
+Test: initial manual smoke command -> blocked; rerun with elevated permission -> passed.
+
+---
+
+### 2026-03-16T10:33:38+11:00 - 21 Phase Verification and Documentation Sync
+
+Task finished: completed final verification and docs synchronization for upload-to-prep flow. Backend tests passed (`source .venv/bin/activate && pytest -q` -> 65 passed). Frontend checks passed (`cd frontend && npm run lint && npm run build`). Manual end-to-end API smoke succeeded with `resume/resume.pdf`: create workspace -> upload -> JD analyze -> polish -> export PDF -> company intel -> cover letter -> cold message -> interview prep, and workflow state confirmed all tracked steps as `done`. Updated frontend documentation to reflect upload/extracted-text preview flow and tab state indicator UX in `frontend/docs/frontend.md`.
+
+Test: backend tests passed; frontend lint/build passed; manual API smoke passed.
+
+---

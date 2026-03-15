@@ -20,7 +20,7 @@ All workflow actions are explicit (no auto-step), and the UI enforces prerequisi
 - Route-based flow:
   - `/` index page
   - `/workspace` choose/create/load workspace
-  - `/resume` upload/pre-stored resume selection
+  - `/resume` drag/drop file upload (PDF/DOCX), extracted-text preview/edit, and pre-stored resume selection
   - `/analysis` tabbed execution page
 - Analysis tabs:
   - JD analysis
@@ -28,7 +28,8 @@ All workflow actions are explicit (no auto-step), and the UI enforces prerequisi
   - Company signals
   - Communication assets
   - Interview prep package
-- UI-level workflow gate messaging and disabled controls for blocked steps.
+- Tab-level workflow state indicators (pending/in-progress/done/blocked) and compact overall progress bar.
+- UI-level workflow gate messaging and disabled controls for blocked actions.
 - Request-level toast notifications for mutation outcomes.
 - Reusable error boundary and loading skeleton patterns.
 

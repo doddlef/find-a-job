@@ -1,9 +1,11 @@
 """Resume polish and export API tests."""
 
 import base64
+from io import BytesIO
 
 from fastapi.testclient import TestClient
 import pytest
+from pypdf import PdfReader
 
 from app.infra.repositories.workspace_repository import workspace_repository
 from app.main import app
@@ -89,7 +91,12 @@ def test_export_pdf_success_after_polish() -> None:
     data = response.json()["data"]
     assert data["mime_type"] == "application/pdf"
     decoded = base64.b64decode(data["content_base64"])
-    assert decoded.startswith(b"%PDF-1.4")
+    assert decoded.startswith(b"%PDF-")
+    reader = PdfReader(BytesIO(decoded))
+    extracted_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    assert "Resume Polish Summary" in extracted_text
+    assert "Profile Gaps" in extracted_text
+    assert "Improvement Points" in extracted_text
 
 
 def test_export_pdf_requires_polish_first() -> None:

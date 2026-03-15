@@ -2,9 +2,12 @@ fastapi
 uvicorn
 pydantic
 psycopg[binary]
+sqlalchemy
+alembic
 pytest
 httpx
 python-multipart
 pypdf
 pdfplumber
 python-docx
+reportlab

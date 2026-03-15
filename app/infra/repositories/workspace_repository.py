@@ -58,7 +58,6 @@ class PostgresWorkspaceRepository:
         self._psycopg = psycopg
         self._json_adapter = Json
         self._database_url = database_url
-        self._ensure_schema()
 
     def save(self, workspace: ApplicationWorkspace) -> ApplicationWorkspace:
         payload = workspace.model_dump(mode="json")
@@ -95,21 +94,6 @@ class PostgresWorkspaceRepository:
         with self._psycopg.connect(self._database_url) as conn:
             with conn.cursor() as cur:
                 cur.execute("TRUNCATE TABLE application_workspaces")
-            conn.commit()
-
-    def _ensure_schema(self) -> None:
-        with self._psycopg.connect(self._database_url) as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS application_workspaces (
-                        application_id TEXT PRIMARY KEY,
-                        payload JSONB NOT NULL,
-                        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                    )
-                    """
-                )
             conn.commit()
 
 

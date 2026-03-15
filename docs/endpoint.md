@@ -45,7 +45,7 @@ Base URL prefix: `/api/v1`
 
 - `POST /applications/{application_id}/resumes/export-pdf`
 - Purpose: explicit trigger to export polished resume.
-- Response includes `content_base64`, `file_name`, `mime_type`.
+- Response includes `content_base64`, `file_name`, `mime_type` with formatted sections for polish summary (`Profile Gaps`, `Improvement Points`).
 
 ## Company Signals
 - `POST /applications/{application_id}/company-intel/fetch`

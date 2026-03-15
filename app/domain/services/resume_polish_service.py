@@ -1,6 +1,7 @@
 """Resume polish service."""
 
 import base64
+from io import BytesIO
 
 from app.domain.models.job_description import JobDescriptionAnalysis
 from app.domain.models.resume_polish import ResumePolishResult
@@ -92,20 +93,69 @@ class ResumePolishService:
         application_id: str,
         polish_result: ResumePolishResult,
     ) -> str:
-        """Render a minimal PDF payload as base64 string."""
-        lines = [
-            "%PDF-1.4",
-            f"% Application: {application_id}",
-            "% Resume Polish Summary",
-            "% Gaps:",
-        ]
-        lines.extend([f"% - {gap}" for gap in polish_result.profile_gaps])
-        lines.append("% Improvements:")
-        lines.extend([f"% - {item}" for item in polish_result.improvement_points])
-        lines.append("%%EOF")
+        """Render a formatted PDF payload as base64 string."""
+        try:
+            from reportlab.lib.pagesizes import LETTER
+            from reportlab.pdfgen import canvas
+        except ImportError as exc:
+            raise RuntimeError("reportlab is required for PDF rendering.") from exc
 
-        pdf_content = "\n".join(lines).encode("utf-8")
+        buffer = BytesIO()
+        pdf = canvas.Canvas(buffer, pagesize=LETTER)
+
+        width, height = LETTER
+        left_margin = 54
+        line_height = 16
+        y = height - 60
+
+        def draw_line(text: str, *, indent: int = 0, heading: bool = False) -> float:
+            nonlocal y
+            font_name = "Helvetica-Bold" if heading else "Helvetica"
+            font_size = 13 if heading else 10
+            pdf.setFont(font_name, font_size)
+            max_chars = 94 - indent
+            chunks = _wrap_text(text, max_chars=max_chars)
+            for chunk in chunks:
+                if y < 60:
+                    pdf.showPage()
+                    y = height - 60
+                    pdf.setFont(font_name, font_size)
+                pdf.drawString(left_margin + (indent * 8), y, chunk)
+                y -= line_height
+            return y
+
+        draw_line("Resume Polish Summary", heading=True)
+        y -= 6
+        draw_line(f"Application ID: {application_id}")
+        y -= 6
+        draw_line("Profile Gaps", heading=True)
+        for gap in polish_result.profile_gaps:
+            draw_line(f"- {gap}", indent=1)
+        y -= 4
+        draw_line("Improvement Points", heading=True)
+        for point in polish_result.improvement_points:
+            draw_line(f"- {point}", indent=1)
+
+        pdf.save()
+        pdf_content = buffer.getvalue()
+        buffer.close()
         return base64.b64encode(pdf_content).decode("utf-8")
+
+
+def _wrap_text(text: str, max_chars: int) -> list[str]:
+    words = text.split()
+    if not words:
+        return [""]
+    chunks: list[str] = []
+    current = words[0]
+    for word in words[1:]:
+        if len(current) + 1 + len(word) <= max_chars:
+            current = f"{current} {word}"
+            continue
+        chunks.append(current)
+        current = word
+    chunks.append(current)
+    return chunks
 
 
 resume_polish_service = ResumePolishService(llm_client=build_llm_client())

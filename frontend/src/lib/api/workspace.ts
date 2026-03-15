@@ -38,6 +38,8 @@ export type ResumeSelection = {
   source: ResumeSource
   raw_text?: string | null
   file_name?: string | null
+  mime_type?: string | null
+  file_size_bytes?: number | null
 }
 
 export type ResumeSelectUploadRequest = {
@@ -152,6 +154,15 @@ export function selectResumeSource(applicationId: string, payload: ResumeSelectR
   return apiRequest<ApplicationWorkspace>(`/applications/${applicationId}/resume/select`, {
     method: 'POST',
     body: JSON.stringify(payload),
+  })
+}
+
+export function uploadResumeFile(applicationId: string, file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return apiRequest<ApplicationWorkspace>(`/applications/${applicationId}/resume/upload`, {
+    method: 'POST',
+    body: formData,
   })
 }
 
