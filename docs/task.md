@@ -4,7 +4,7 @@
     "index": 1,
     "title": "Initialize Backend Skeleton",
     "instruction": "Create FastAPI app structure, app entrypoint, v1 router mount, base settings, and health endpoint.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run basic app startup test and health endpoint test.",
     "deliverables": [
       "App package structure",
@@ -16,7 +16,7 @@
     "index": 2,
     "title": "Define Domain Models and Schemas",
     "instruction": "Create Pydantic schemas and internal models for ApplicationWorkspace, Resume, JobDescriptionAnalysis, WorkflowStepState, CompanyIntel, and GeneratedArtifact.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run schema validation tests for valid/invalid payloads.",
     "deliverables": [
       "Request/response schemas",
