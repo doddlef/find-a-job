@@ -376,3 +376,18 @@ Task finished: completed final verification and docs synchronization for upload-
 Test: backend tests passed; frontend lint/build passed; manual API smoke passed.
 
 ---
+### 2026-03-16T10:41:04+11:00 - 22 Add Database Migration Framework
+
+failure caught during mandatory PostgreSQL smoke test in sandbox (`psycopg.OperationalError: Operation not permitted` to `localhost:5432`); reran required checks with escalation.
+
+Test: `WORKSPACE_REPOSITORY_BACKEND=postgres DATABASE_URL=... pytest -q tests/test_workspace_lifecycle_api.py` -> failed in sandbox, then passed with escalation.
+
+---
+
+### 2026-03-16T10:41:04+11:00 - 22 Add Database Migration Framework
+
+huge change completed and task finished: added Alembic migration framework (`alembic.ini`, `alembic/env.py`, initial migration), removed Docker init table bootstrap, added migration runbook at `docs/migration.md`, and added repository regression test for no init-time schema side effects.
+
+Test: `alembic upgrade head` -> passed; `alembic downgrade -1 && alembic upgrade head` -> passed; `WORKSPACE_REPOSITORY_BACKEND=postgres DATABASE_URL=... pytest -q tests/test_workspace_lifecycle_api.py` -> 4 passed; `pytest -q` -> 66 passed.
+
+---

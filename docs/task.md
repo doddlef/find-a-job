@@ -254,7 +254,7 @@
     "index": 22,
     "title": "Add Database Migration Framework",
     "instruction": "Introduce Alembic migrations for PostgreSQL schema management and replace repository-side runtime schema creation. App startup must not execute CREATE TABLE side effects.",
-    "progress": "in_progress",
+    "progress": "done",
     "test_requirement": "Run `alembic upgrade head`, run API smoke tests on migrated schema, run `alembic downgrade -1` then `alembic upgrade head` to verify reversible migration path.",
     "deliverables": [
       "Alembic setup and initial migration",
@@ -266,10 +266,11 @@
   {
     "index": 23,
     "title": "Add Prompt and Model Version Registry",
-    "instruction": "Version and centralize prompts and model settings per workflow step. Persist and return `prompt_key`, `prompt_version`, and `model_id` on generated outputs.",
+    "instruction": "Version and centralize prompts and model settings per workflow step using external prompt files (for example `app/prompts/<step>/<version>.md`). Implement a registry that resolves `(prompt_key, prompt_version)` and persist/return `prompt_key`, `prompt_version`, and `model_id` on generated outputs.",
     "progress": "pending",
-    "test_requirement": "Run tests validating generated artifact storage and API responses include `prompt_key`, `prompt_version`, and `model_id`, and reject unknown prompt keys with stable errors.",
+    "test_requirement": "Run tests validating external prompt file loading by key/version, generated artifact storage and API responses include `prompt_key`, `prompt_version`, and `model_id`, and unknown prompt key/version returns stable errors.",
     "deliverables": [
+      "Prompt files under `app/prompts/<step>/<version>.md` with versioned content",
       "Prompt registry module with step-keyed prompt versions",
       "Per-step config keys",
       "Artifact and domain schema updates for prompt and model traceability"
