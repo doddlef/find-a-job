@@ -55,6 +55,9 @@ def test_communication_generation_only_happens_on_explicit_call() -> None:
     assert artifact["application_id"] == application_id
     assert artifact["version"] == 1
     assert len(artifact["content"]) >= 1
+    assert artifact["generation_metadata"]["prompt_key"]
+    assert artifact["generation_metadata"]["prompt_version"]
+    assert artifact["generation_metadata"]["model_id"]
 
 
 def test_generate_cold_message_updates_workflow_state() -> None:

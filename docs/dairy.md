@@ -391,3 +391,25 @@ huge change completed and task finished: added Alembic migration framework (`ale
 Test: `alembic upgrade head` -> passed; `alembic downgrade -1 && alembic upgrade head` -> passed; `WORKSPACE_REPOSITORY_BACKEND=postgres DATABASE_URL=... pytest -q tests/test_workspace_lifecycle_api.py` -> 4 passed; `pytest -q` -> 66 passed.
 
 ---
+### 2026-03-16T10:49:25+11:00 - 23 Add Prompt and Model Version Registry
+
+huge change completed and task finished: added external prompt files under `app/prompts/<step>/v1.md`, implemented prompt registry with stable key/version errors, added per-step prompt version env settings, and wired generation metadata (`prompt_key`, `prompt_version`, `model_id`) into generated domain outputs and artifact persistence/API responses.
+
+Test: `source .venv/bin/activate && pytest -q` -> 69 passed.
+
+---
+### 2026-03-16T10:57:36+11:00 - 24 Implement Idempotency Keys for Mutating APIs
+
+failure caught during mandatory tests: workspace response validation failed after adding internal `idempotency_records` field (`extra_forbidden` on `ApplicationWorkspaceResponse`); fixed by excluding internal idempotency state from workspace API payload mapping.
+
+Test: `source .venv/bin/activate && pytest -q tests/test_idempotency_api.py tests/test_communication_assets_api.py tests/test_interview_prep_api.py` -> initially failed, then passed.
+
+---
+
+### 2026-03-16T10:57:36+11:00 - 24 Implement Idempotency Keys for Mutating APIs
+
+huge change completed and task finished: added `Idempotency-Key` support for cover-letter/cold-message/interview-prep generation endpoints, scoped by `application_id + endpoint`, persisted idempotency records with TTL policy (`IDEMPOTENCY_KEY_TTL_SECONDS`), added `409 idempotency_key_conflict` handling for key-payload mismatch, and added regression tests for replay/conflict/expiration.
+
+Test: `source .venv/bin/activate && pytest -q` -> 72 passed.
+
+---

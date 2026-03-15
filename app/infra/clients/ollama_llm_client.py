@@ -19,6 +19,11 @@ class OllamaLLMClient:
         self._model = model
         self._timeout_seconds = timeout_seconds
 
+    @property
+    def model_id(self) -> str:
+        """Return stable provider/model identifier."""
+        return f"ollama:{self._model}"
+
     def generate_json(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
         """Generate and parse one JSON object from Ollama."""
         prompt = f"System:\n{system_prompt}\n\nUser:\n{user_prompt}"

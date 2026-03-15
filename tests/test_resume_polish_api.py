@@ -59,6 +59,9 @@ def test_resume_polish_returns_gap_and_improvement_points() -> None:
     data = response.json()["data"]
     assert len(data["profile_gaps"]) >= 1
     assert len(data["improvement_points"]) >= 1
+    assert data["generation_metadata"]["prompt_key"]
+    assert data["generation_metadata"]["prompt_version"]
+    assert data["generation_metadata"]["model_id"]
 
     workflow_response = client.get(f"/api/v1/applications/{application_id}/workflow-state")
     workflow_items = workflow_response.json()["data"]["workflow_state"]

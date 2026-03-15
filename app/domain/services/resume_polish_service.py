@@ -3,10 +3,12 @@
 import base64
 from io import BytesIO
 
+from app.domain.models.generation_metadata import GenerationMetadata
 from app.domain.models.job_description import JobDescriptionAnalysis
 from app.domain.models.resume_polish import ResumePolishResult
 from app.infra.clients import build_llm_client
 from app.infra.clients.llm_client import LLMClient
+from app.infra.prompts import prompt_registry
 
 
 class ResumePolishService:
@@ -30,21 +32,19 @@ class ResumePolishService:
         jd_analysis: JobDescriptionAnalysis,
     ) -> ResumePolishResult:
         """Use LLM for gap analysis and improvement points."""
-        system_prompt = (
-            "You are a resume optimization assistant. "
-            "Return strict JSON only. No markdown."
-        )
-        user_prompt = (
-            "Given resume text and JD analysis, return one JSON object with schema:\n"
-            "{"
-            '\"profile_gaps\": [string], '
-            '\"improvement_points\": [string]'
-            "}."
-            "\nKeep each list between 3 and 8 concise items."
-            f"\n\nRESUME:\n{resume_text}\n\nJD_ANALYSIS:\n{jd_analysis.model_dump_json(indent=2)}"
+        template = prompt_registry.resolve("resume_polish")
+        system_prompt, user_prompt = template.render(
+            resume_text=resume_text,
+            jd_analysis_json=jd_analysis.model_dump_json(indent=2),
         )
         payload = self._llm_client.generate_json(system_prompt=system_prompt, user_prompt=user_prompt)
-        return ResumePolishResult.model_validate(payload)
+        result = ResumePolishResult.model_validate(payload)
+        result.generation_metadata = GenerationMetadata(
+            prompt_key=template.prompt_key,
+            prompt_version=template.prompt_version,
+            model_id=self._resolve_model_id(),
+        )
+        return result
 
     def _polish_with_rules(
         self,
@@ -86,7 +86,17 @@ class ResumePolishService:
         return ResumePolishResult(
             profile_gaps=profile_gaps[:8],
             improvement_points=improvement_points[:8],
+            generation_metadata=GenerationMetadata(
+                prompt_key="resume_polish_fallback",
+                prompt_version="v1",
+                model_id="rules:v1",
+            ),
         )
+
+    def _resolve_model_id(self) -> str:
+        if self._llm_client is None:
+            return "llm:unknown"
+        return getattr(self._llm_client, "model_id", "llm:unknown")
 
     def render_pdf_base64(
         self,

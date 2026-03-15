@@ -3,9 +3,11 @@
 from datetime import UTC, datetime, timedelta
 
 from app.domain.models.company_intel import CompanyIntel, CompanySignal
+from app.domain.models.generation_metadata import GenerationMetadata
 from app.domain.models.job_description import JobDescriptionAnalysis
 from app.infra.clients import build_llm_client
 from app.infra.clients.llm_client import LLMClient
+from app.infra.prompts import prompt_registry
 
 
 class CompanyIntelService:
@@ -35,31 +37,22 @@ class CompanyIntelService:
         jd_analysis: JobDescriptionAnalysis | None,
     ) -> CompanyIntel:
         """Use LLM for company signal summarization."""
-        system_prompt = (
-            "You are a company research assistant for job seekers. "
-            "Return strict JSON only. No markdown."
-        )
+        template = prompt_registry.resolve("company_intel")
         jd_json = jd_analysis.model_dump_json(indent=2) if jd_analysis else "null"
-        user_prompt = (
-            "Return one JSON object with schema:\n"
-            "{"
-            '\"company_name\": string, '
-            '\"relevance_note\": string, '
-            '\"signals\": [{' 
-            '\"title\": string, '
-            '\"summary\": string, '
-            '\"source_url\": string https URL, '
-            '\"published_at\": string ISO-8601 datetime'
-            "}]"
-            "}."
-            "\nInclude 1 to 5 signals."
-            f"\n\nCOMPANY: {company_name}"
-            f"\nTARGET_ROLE: {target_role}"
-            f"\nJD_ANALYSIS: {jd_json}"
+        system_prompt, user_prompt = template.render(
+            company_name=company_name,
+            target_role=target_role,
+            jd_analysis_json=jd_json,
         )
         payload = self._llm_client.generate_json(system_prompt=system_prompt, user_prompt=user_prompt)
         payload["company_name"] = company_name
-        return CompanyIntel.model_validate(payload)
+        result = CompanyIntel.model_validate(payload)
+        result.generation_metadata = GenerationMetadata(
+            prompt_key=template.prompt_key,
+            prompt_version=template.prompt_version,
+            model_id=self._resolve_model_id(),
+        )
+        return result
 
     @staticmethod
     def _fetch_with_fallback(
@@ -101,7 +94,17 @@ class CompanyIntelService:
                 "business impact, execution quality, and role-aligned communication."
             ),
             signals=signals,
+            generation_metadata=GenerationMetadata(
+                prompt_key="company_intel_fallback",
+                prompt_version="v1",
+                model_id="rules:v1",
+            ),
         )
+
+    def _resolve_model_id(self) -> str:
+        if self._llm_client is None:
+            return "llm:unknown"
+        return getattr(self._llm_client, "model_id", "llm:unknown")
 
 
 company_intel_service = CompanyIntelService(llm_client=build_llm_client())

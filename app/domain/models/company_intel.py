@@ -4,6 +4,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
+from app.domain.models.generation_metadata import GenerationMetadata
+
 
 class CompanySignal(BaseModel):
     """Single company signal with source traceability."""
@@ -24,3 +26,4 @@ class CompanyIntel(BaseModel):
     company_name: str = Field(min_length=1)
     relevance_note: str = Field(min_length=1)
     signals: list[CompanySignal] = Field(default_factory=list)
+    generation_metadata: GenerationMetadata | None = None

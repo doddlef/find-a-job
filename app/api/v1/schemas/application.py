@@ -28,6 +28,7 @@ class JobDescriptionAnalysisResponse(BaseModel):
     keywords: list[str] = Field(default_factory=list)
     suggestion_rate: int = Field(ge=0, le=100)
     suggestion_reason: str = Field(min_length=1)
+    generation_metadata: "GenerationMetadataResponse | None" = None
 
 
 class ResumeResponse(BaseModel):
@@ -50,6 +51,7 @@ class ResumePolishResultResponse(BaseModel):
 
     profile_gaps: list[str] = Field(default_factory=list)
     improvement_points: list[str] = Field(default_factory=list)
+    generation_metadata: "GenerationMetadataResponse | None" = None
 
 
 class WorkflowStepStateResponse(BaseModel):
@@ -81,6 +83,17 @@ class CompanyIntelResponse(BaseModel):
     company_name: str = Field(min_length=1)
     relevance_note: str = Field(min_length=1)
     signals: list[CompanySignalResponse] = Field(default_factory=list)
+    generation_metadata: "GenerationMetadataResponse | None" = None
+
+
+class GenerationMetadataResponse(BaseModel):
+    """Prompt and model trace payload for generated outputs."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    prompt_key: str = Field(min_length=1)
+    prompt_version: str = Field(min_length=1)
+    model_id: str = Field(min_length=1)
 
 
 class ArtifactResponse(BaseModel):
@@ -95,6 +108,7 @@ class ArtifactResponse(BaseModel):
     content: str = Field(min_length=1)
     version: int = Field(ge=1)
     created_at: datetime
+    generation_metadata: GenerationMetadataResponse | None = None
 
 
 class ApplicationWorkspaceResponse(BaseModel):
@@ -258,6 +272,7 @@ class InterviewPrepPackageResponse(BaseModel):
     star_story_prompts: list[str] = Field(default_factory=list)
     questions_for_interviewer: list[str] = Field(default_factory=list)
     prep_notes: list[str] = Field(default_factory=list)
+    generation_metadata: GenerationMetadataResponse | None = None
 
 
 class InterviewPrepResultResponse(BaseModel):

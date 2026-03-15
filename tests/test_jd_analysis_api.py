@@ -54,6 +54,9 @@ def test_jd_analysis_returns_key_points_with_priority_and_suggestion_rate() -> N
     assert len(analysis["requirements"]) >= 2
     assert {item["priority"] for item in analysis["requirements"]} >= {"must_have"}
     assert 0 <= analysis["suggestion_rate"] <= 100
+    assert analysis["generation_metadata"]["prompt_key"]
+    assert analysis["generation_metadata"]["prompt_version"]
+    assert analysis["generation_metadata"]["model_id"]
 
 
 def test_jd_analysis_marks_workflow_step_done() -> None:

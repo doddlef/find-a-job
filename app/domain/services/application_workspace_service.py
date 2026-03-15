@@ -1,12 +1,16 @@
 """Application workspace service."""
 
 from datetime import UTC, datetime
+from enum import Enum
 from uuid import uuid4
 
+from app.core.config import settings
 from app.domain.models.application_workspace import ApplicationWorkspace
 from app.domain.models.artifact import GeneratedArtifact
 from app.domain.models.company_intel import CompanyIntel
 from app.domain.models.enums import ArtifactType, ResumeSource, WorkflowProgress, WorkflowStep
+from app.domain.models.generation_metadata import GenerationMetadata
+from app.domain.models.idempotency import IdempotencyRecord
 from app.domain.models.job_description import JobDescriptionAnalysis
 from app.domain.models.resume_polish import ResumePolishResult
 from app.domain.models.resume import ResumeProfile
@@ -15,6 +19,14 @@ from app.core.logging import get_logger, log_event
 from app.infra.repositories.workspace_repository import WorkspaceRepository, workspace_repository
 
 _logger = get_logger(__name__)
+
+
+class IdempotencyStatus(str, Enum):
+    """Outcome of idempotency key check."""
+
+    NOT_FOUND = "not_found"
+    REPLAY = "replay"
+    CONFLICT = "conflict"
 
 
 class ApplicationWorkspaceService:
@@ -184,6 +196,7 @@ class ApplicationWorkspaceService:
         application_id: str,
         artifact_type: ArtifactType,
         content: str,
+        generation_metadata: GenerationMetadata,
     ) -> GeneratedArtifact | None:
         """Persist one generated communication artifact under workspace."""
         workspace = self.get_workspace(application_id)
@@ -203,6 +216,7 @@ class ApplicationWorkspaceService:
             content=content,
             version=next_version,
             created_at=datetime.now(UTC),
+            generation_metadata=generation_metadata,
         )
         workspace.artifacts.append(artifact)
         self._mark_step_done(workspace.workflow_state, artifact.step_name)
@@ -213,6 +227,97 @@ class ApplicationWorkspaceService:
         )
         self._repository.save(workspace)
         return artifact
+
+    def get_idempotent_artifact(
+        self,
+        application_id: str,
+        endpoint: str,
+        key: str,
+        payload_hash: str,
+    ) -> tuple[IdempotencyStatus, GeneratedArtifact | None]:
+        """Resolve existing idempotent response for a key or detect conflict."""
+        workspace = self.get_workspace(application_id)
+        if workspace is None:
+            return IdempotencyStatus.NOT_FOUND, None
+
+        now = datetime.now(UTC)
+        self._prune_expired_idempotency_records(workspace, now)
+        record = self._find_idempotency_record(workspace, endpoint=endpoint, key=key)
+        if record is None:
+            self._repository.save(workspace)
+            return IdempotencyStatus.NOT_FOUND, None
+
+        if record.payload_hash != payload_hash:
+            return IdempotencyStatus.CONFLICT, None
+
+        artifact = next(
+            (item for item in workspace.artifacts if item.artifact_id == record.artifact_id),
+            None,
+        )
+        if artifact is None:
+            workspace.idempotency_records = [
+                item
+                for item in workspace.idempotency_records
+                if not (item.endpoint == endpoint and item.key == key)
+            ]
+            self._repository.save(workspace)
+            return IdempotencyStatus.NOT_FOUND, None
+        self._repository.save(workspace)
+        return IdempotencyStatus.REPLAY, artifact
+
+    def save_idempotency_record(
+        self,
+        application_id: str,
+        endpoint: str,
+        key: str,
+        payload_hash: str,
+        artifact_id: str,
+    ) -> None:
+        """Persist idempotency result for one key/endpoint/application scope."""
+        workspace = self.get_workspace(application_id)
+        if workspace is None:
+            return
+
+        now = datetime.now(UTC)
+        self._prune_expired_idempotency_records(workspace, now)
+        workspace.idempotency_records = [
+            item
+            for item in workspace.idempotency_records
+            if not (item.endpoint == endpoint and item.key == key)
+        ]
+        ttl_seconds = max(0, settings.idempotency_key_ttl_seconds)
+        workspace.idempotency_records.append(
+            IdempotencyRecord(
+                key=key,
+                endpoint=endpoint,
+                payload_hash=payload_hash,
+                artifact_id=artifact_id,
+                created_at=now,
+                expires_at=now.replace(microsecond=0)
+                if ttl_seconds == 0
+                else datetime.fromtimestamp(now.timestamp() + ttl_seconds, tz=UTC),
+            )
+        )
+        self._repository.save(workspace)
+
+    @staticmethod
+    def _prune_expired_idempotency_records(workspace: ApplicationWorkspace, now: datetime) -> None:
+        workspace.idempotency_records = [
+            item for item in workspace.idempotency_records if item.expires_at > now
+        ]
+
+    @staticmethod
+    def _find_idempotency_record(
+        workspace: ApplicationWorkspace, *, endpoint: str, key: str
+    ) -> IdempotencyRecord | None:
+        return next(
+            (
+                item
+                for item in workspace.idempotency_records
+                if item.endpoint == endpoint and item.key == key
+            ),
+            None,
+        )
 
     @staticmethod
     def _step_for_artifact(artifact_type: ArtifactType) -> WorkflowStep:

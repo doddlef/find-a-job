@@ -3,9 +3,11 @@
 import re
 
 from app.domain.models.enums import PriorityLevel
+from app.domain.models.generation_metadata import GenerationMetadata
 from app.domain.models.job_description import JobDescriptionAnalysis, RequirementItem
 from app.infra.clients import build_llm_client
 from app.infra.clients.llm_client import LLMClient
+from app.infra.prompts import prompt_registry
 
 _KEYWORDS = [
     "python",
@@ -36,26 +38,18 @@ class JobDescriptionService:
 
     def _analyze_with_llm(self, jd_text: str) -> JobDescriptionAnalysis:
         """Use LLM for structured JD analysis."""
-        system_prompt = (
-            "You are a strict information extraction engine for job descriptions. "
-            "Return JSON only. No markdown."
-        )
-        user_prompt = (
-            "Analyze this JD text and return one JSON object with schema:\n"
-            "{"
-            '\"salary\": string|null, '
-            '\"location\": string|null, '
-            '\"requirements\": [{\"text\": string, \"priority\": "must_have|important|nice_to_have"}], '
-            '\"responsibilities\": [string], '
-            '\"keywords\": [string], '
-            '\"suggestion_rate\": integer 0..100, '
-            '\"suggestion_reason\": string'
-            "}."
-            "\nKeep at most 10 requirements and at most 8 responsibilities."
-            f"\n\nJD:\n{jd_text}"
+        template = prompt_registry.resolve("job_description_analysis")
+        system_prompt, user_prompt = template.render(
+            jd_text=jd_text,
         )
         payload = self._llm_client.generate_json(system_prompt=system_prompt, user_prompt=user_prompt)
-        return JobDescriptionAnalysis.model_validate(payload)
+        result = JobDescriptionAnalysis.model_validate(payload)
+        result.generation_metadata = GenerationMetadata(
+            prompt_key=template.prompt_key,
+            prompt_version=template.prompt_version,
+            model_id=self._resolve_model_id(),
+        )
+        return result
 
     def _analyze_with_rules(self, jd_text: str) -> JobDescriptionAnalysis:
         """Use deterministic extraction as fallback."""
@@ -77,7 +71,17 @@ class JobDescriptionService:
             keywords=keywords,
             suggestion_rate=suggestion_rate,
             suggestion_reason=suggestion_reason,
+            generation_metadata=GenerationMetadata(
+                prompt_key="job_description_analysis_fallback",
+                prompt_version="v1",
+                model_id="rules:v1",
+            ),
         )
+
+    def _resolve_model_id(self) -> str:
+        if self._llm_client is None:
+            return "llm:unknown"
+        return getattr(self._llm_client, "model_id", "llm:unknown")
 
     @staticmethod
     def _extract_salary(text: str) -> str | None:

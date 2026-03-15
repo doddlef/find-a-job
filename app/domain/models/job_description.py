@@ -3,6 +3,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.models.enums import PriorityLevel
+from app.domain.models.generation_metadata import GenerationMetadata
 
 
 class RequirementItem(BaseModel):
@@ -26,3 +27,4 @@ class JobDescriptionAnalysis(BaseModel):
     keywords: list[str] = Field(default_factory=list)
     suggestion_rate: int = Field(ge=0, le=100)
     suggestion_reason: str = Field(min_length=1)
+    generation_metadata: GenerationMetadata | None = None

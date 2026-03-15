@@ -1,8 +1,10 @@
 """Communication asset generation service."""
 
+from app.domain.models.generation_metadata import GenerationMetadata
 from app.domain.models.job_description import JobDescriptionAnalysis
 from app.infra.clients import build_llm_client
 from app.infra.clients.llm_client import LLMClient
+from app.infra.prompts import prompt_registry
 
 
 class CommunicationService:
@@ -19,6 +21,22 @@ class CommunicationService:
         jd_analysis: JobDescriptionAnalysis | None,
     ) -> str:
         """Generate a role-specific cover letter draft."""
+        content, _ = self.generate_cover_letter_with_trace(
+            company_name=company_name,
+            target_role=target_role,
+            resume_text=resume_text,
+            jd_analysis=jd_analysis,
+        )
+        return content
+
+    def generate_cover_letter_with_trace(
+        self,
+        company_name: str,
+        target_role: str,
+        resume_text: str | None,
+        jd_analysis: JobDescriptionAnalysis | None,
+    ) -> tuple[str, GenerationMetadata]:
+        """Generate cover letter plus prompt/model trace metadata."""
         if self._llm_client is not None:
             try:
                 return self._generate_with_llm(
@@ -30,7 +48,14 @@ class CommunicationService:
                 )
             except Exception:
                 pass
-        return self._cover_letter_fallback(company_name, target_role, resume_text, jd_analysis)
+        return (
+            self._cover_letter_fallback(company_name, target_role, resume_text, jd_analysis),
+            GenerationMetadata(
+                prompt_key="communication_cover_letter_fallback",
+                prompt_version="v1",
+                model_id="rules:v1",
+            ),
+        )
 
     def generate_cold_message(
         self,
@@ -40,6 +65,22 @@ class CommunicationService:
         jd_analysis: JobDescriptionAnalysis | None,
     ) -> str:
         """Generate a concise outreach cold message draft."""
+        content, _ = self.generate_cold_message_with_trace(
+            company_name=company_name,
+            target_role=target_role,
+            resume_text=resume_text,
+            jd_analysis=jd_analysis,
+        )
+        return content
+
+    def generate_cold_message_with_trace(
+        self,
+        company_name: str,
+        target_role: str,
+        resume_text: str | None,
+        jd_analysis: JobDescriptionAnalysis | None,
+    ) -> tuple[str, GenerationMetadata]:
+        """Generate cold message plus prompt/model trace metadata."""
         if self._llm_client is not None:
             try:
                 return self._generate_with_llm(
@@ -51,7 +92,14 @@ class CommunicationService:
                 )
             except Exception:
                 pass
-        return self._cold_message_fallback(company_name, target_role, jd_analysis)
+        return (
+            self._cold_message_fallback(company_name, target_role, jd_analysis),
+            GenerationMetadata(
+                prompt_key="communication_cold_message_fallback",
+                prompt_version="v1",
+                model_id="rules:v1",
+            ),
+        )
 
     def _generate_with_llm(
         self,
@@ -60,27 +108,33 @@ class CommunicationService:
         target_role: str,
         resume_text: str | None,
         jd_analysis: JobDescriptionAnalysis | None,
-    ) -> str:
+    ) -> tuple[str, GenerationMetadata]:
         """Generate one communication artifact with LLM."""
-        system_prompt = (
-            "You generate professional communication assets for job applications. "
-            "Return strict JSON only. No markdown."
+        prompt_key = (
+            "communication_cover_letter"
+            if asset_type == "cover_letter"
+            else "communication_cold_message"
         )
+        template = prompt_registry.resolve(prompt_key)
         jd_json = jd_analysis.model_dump_json(indent=2) if jd_analysis else "null"
-        user_prompt = (
-            "Return one JSON object with schema: {\"content\": string}."
-            f"\nAsset type: {asset_type}"
-            f"\nCompany: {company_name}"
-            f"\nRole: {target_role}"
-            f"\nResume text: {resume_text or ''}"
-            f"\nJD analysis: {jd_json}"
-            "\nWrite concise, concrete, professional output with role-company alignment."
+        system_prompt, user_prompt = template.render(
+            company_name=company_name,
+            target_role=target_role,
+            resume_text=resume_text or "",
+            jd_analysis_json=jd_json,
         )
         payload = self._llm_client.generate_json(system_prompt=system_prompt, user_prompt=user_prompt)
         content = payload.get("content")
         if not isinstance(content, str) or not content.strip():
             raise ValueError("invalid communication content")
-        return content.strip()
+        return (
+            content.strip(),
+            GenerationMetadata(
+                prompt_key=template.prompt_key,
+                prompt_version=template.prompt_version,
+                model_id=self._resolve_model_id(),
+            ),
+        )
 
     @staticmethod
     def _cover_letter_fallback(
@@ -121,6 +175,11 @@ class CommunicationService:
             f"I have hands-on experience in {focus} and would value a quick conversation "
             "about how I can contribute."
         )
+
+    def _resolve_model_id(self) -> str:
+        if self._llm_client is None:
+            return "llm:unknown"
+        return getattr(self._llm_client, "model_id", "llm:unknown")
 
 
 communication_service = CommunicationService(llm_client=build_llm_client())

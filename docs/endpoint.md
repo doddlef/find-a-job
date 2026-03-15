@@ -6,6 +6,15 @@ Base URL prefix: `/api/v1`
 - Success response shape: `{ "data": ... }`
 - Error response shape: `{ "error": { "code", "message", "details" } }`
 - Correlation header: send optional `X-Correlation-ID`; backend always returns `X-Correlation-ID`.
+- Generated outputs include `generation_metadata`:
+  - `prompt_key`
+  - `prompt_version`
+  - `model_id`
+- Mutating generation endpoints support optional `Idempotency-Key` header.
+  - Scope: `application_id` + endpoint path.
+  - Same key + same effective payload returns the original generated artifact response.
+  - Same key + different effective payload returns `409` with `idempotency_key_conflict`.
+  - Key TTL is controlled by `IDEMPOTENCY_KEY_TTL_SECONDS`.
 
 ## Health
 - `GET /health`
@@ -38,10 +47,11 @@ Base URL prefix: `/api/v1`
 
 - `POST /applications/{application_id}/job-descriptions/analyze`
 - Body: `{ "jd_text": string }`
-- Returns structured JD analysis (`salary`, `location`, requirements with priority, `suggestion_rate`, etc.)
+- Returns structured JD analysis (`salary`, `location`, requirements with priority, `suggestion_rate`, etc.) plus `analysis.generation_metadata`.
 
 - `POST /applications/{application_id}/resumes/polish`
 - Purpose: explicit trigger for gap analysis + improvement points.
+- Response includes `data.generation_metadata`.
 
 - `POST /applications/{application_id}/resumes/export-pdf`
 - Purpose: explicit trigger to export polished resume.
@@ -50,23 +60,27 @@ Base URL prefix: `/api/v1`
 ## Company Signals
 - `POST /applications/{application_id}/company-intel/fetch`
 - Purpose: explicit trigger for company signals.
-- Returns `relevance_note` + `signals[]` (`title`, `summary`, `source_url`, `published_at`).
+- Returns `relevance_note` + `signals[]` (`title`, `summary`, `source_url`, `published_at`) plus `intel.generation_metadata`.
 
 ## Communication Assets
 - `POST /applications/{application_id}/artifacts/cover-letter/generate`
 - Purpose: explicit trigger for cover letter draft.
+- Supports optional `Idempotency-Key` header.
 
 - `POST /applications/{application_id}/artifacts/cold-message/generate`
 - Purpose: explicit trigger for cold message draft.
+- Supports optional `Idempotency-Key` header.
 
 Both return generated `artifact` data (`artifact_id`, `artifact_type`, `content`, `version`, `created_at`).
+Artifact payload includes `generation_metadata`.
 
 ## Interview Prep
 - `POST /applications/{application_id}/interview-prep/generate`
 - Purpose: explicit trigger for interview prep package.
+- Supports optional `Idempotency-Key` header.
 - Returns:
-  - `interview_prep` (`classic_questions`, `role_specific_questions`, `star_story_prompts`, `questions_for_interviewer`, `prep_notes`)
-  - generated `artifact` (`artifact_type = "interview_prep"`)
+  - `interview_prep` (`classic_questions`, `role_specific_questions`, `star_story_prompts`, `questions_for_interviewer`, `prep_notes`, `generation_metadata`)
+  - generated `artifact` (`artifact_type = "interview_prep"`, includes `generation_metadata`)
 
 ## Common Error Codes
 - `workspace_not_found`
@@ -81,3 +95,6 @@ Both return generated `artifact` data (`artifact_id`, `artifact_type`, `content`
 - `resume_extraction_failed`
 - `resume_extraction_empty_text`
 - `resume_extraction_dependency_missing`
+- `prompt_template_not_found` (registry key/version missing)
+- `invalid_prompt_template` (prompt file missing required sections)
+- `idempotency_key_conflict` (`409`, same key used with different effective payload)

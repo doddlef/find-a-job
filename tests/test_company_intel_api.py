@@ -33,6 +33,9 @@ def test_company_intel_fetch_returns_relevance_sources_and_timestamps() -> None:
     assert intel["company_name"] == "Acme"
     assert len(intel["relevance_note"]) >= 1
     assert len(intel["signals"]) >= 1
+    assert intel["generation_metadata"]["prompt_key"]
+    assert intel["generation_metadata"]["prompt_version"]
+    assert intel["generation_metadata"]["model_id"]
     first = intel["signals"][0]
     assert first["source_url"].startswith("http")
     assert "T" in first["published_at"]

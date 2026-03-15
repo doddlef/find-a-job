@@ -5,6 +5,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.models.enums import ArtifactType, WorkflowStep
+from app.domain.models.generation_metadata import GenerationMetadata
 
 
 class GeneratedArtifact(BaseModel):
@@ -19,3 +20,4 @@ class GeneratedArtifact(BaseModel):
     content: str = Field(min_length=1)
     version: int = Field(ge=1)
     created_at: datetime
+    generation_metadata: GenerationMetadata | None = None

@@ -267,7 +267,7 @@
     "index": 23,
     "title": "Add Prompt and Model Version Registry",
     "instruction": "Version and centralize prompts and model settings per workflow step using external prompt files (for example `app/prompts/<step>/<version>.md`). Implement a registry that resolves `(prompt_key, prompt_version)` and persist/return `prompt_key`, `prompt_version`, and `model_id` on generated outputs.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests validating external prompt file loading by key/version, generated artifact storage and API responses include `prompt_key`, `prompt_version`, and `model_id`, and unknown prompt key/version returns stable errors.",
     "deliverables": [
       "Prompt files under `app/prompts/<step>/<version>.md` with versioned content",
@@ -280,7 +280,7 @@
     "index": 24,
     "title": "Implement Idempotency Keys for Mutating APIs",
     "instruction": "Support `Idempotency-Key` on POST generation endpoints to prevent duplicate artifacts on retries and timeouts. Scope keys by endpoint and application_id.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run API tests for same key + same payload (same response/version), same key + different payload (`409` conflict), and key expiration behavior.",
     "deliverables": [
       "Idempotency request handling with `Idempotency-Key` header",
@@ -299,6 +299,48 @@
       "One-command setup and test entrypoints (for example Makefile targets)",
       "Documented required virtual environment activation and dependency install flow",
       "Updated docs with canonical backend/frontend run and test commands"
+    ]
+  },
+  {
+    "index": 26,
+    "title": "Integrate Tavily Web Search for Company Intel",
+    "instruction": "Add a Tavily-backed web search client and integrate it into company-intel fetch flow so company signals are grounded in real web results with source links and timestamps. Keep explicit trigger behavior and fallback path when search fails.",
+    "progress": "pending",
+    "test_requirement": "Run tests for successful Tavily search integration, LLM synthesis from search results, source_url/published_at presence, and fallback behavior when Tavily is unavailable or returns invalid data.",
+    "deliverables": [
+      "Provider-agnostic web search client interface under app/infra/clients",
+      "Tavily client implementation with env-based API key and timeout settings",
+      "CompanyIntelService flow updated: Tavily search -> LLM synthesis -> structured CompanyIntel payload",
+      "Config and .env.example updates for Tavily settings",
+      "Unit/integration tests for normal, partial, and failure scenarios"
+    ]
+  },
+  {
+    "index": 27,
+    "title": "Optimize LLM Client Lifecycle and Reuse",
+    "instruction": "Refactor LLM client construction to avoid duplicate provider clients and per-request HTTP client creation. Implement process-local lazy singleton behavior for `build_llm_client` and persistent HTTP connection reuse inside `OllamaLLMClient`.",
+    "progress": "pending",
+    "test_requirement": "Run tests verifying repeated `build_llm_client` calls return the same instance per process, `OllamaLLMClient` reuses one HTTP client across calls, and FastAPI shutdown cleanly closes client resources.",
+    "deliverables": [
+      "Cached/lazy `build_llm_client` implementation",
+      "Persistent `httpx.Client` lifecycle in `OllamaLLMClient`",
+      "Client close hook integrated with FastAPI app shutdown/lifespan",
+      "Unit tests for singleton and connection reuse behavior",
+      "Docs update describing process-local singleton scope in multi-worker deployments"
+    ]
+  },
+  {
+    "index": 28,
+    "title": "Add Bullet-Level Resume Rewrite Suggestions",
+    "instruction": "Upgrade resume polish output from high-level guidance to edit-level rewrites. For each selected resume bullet, return structured original-to-rewritten mapping aligned to JD requirements and measurable impact language.",
+    "progress": "pending",
+    "test_requirement": "Run tests validating polish response includes at least one rewrite mapping with `source_bullet`, `rewritten_bullet`, `why_this_change`, and `jd_requirement_linked`, plus fallback behavior when source bullets are insufficient.",
+    "deliverables": [
+      "Resume polish schema updates for bullet rewrite mappings",
+      "Service logic to generate before/after bullet rewrites",
+      "Requirement linkage from each rewrite to JD priority items",
+      "API response examples and docs updates",
+      "Regression tests for rewrite quality structure and validation"
     ]
   }
 ]

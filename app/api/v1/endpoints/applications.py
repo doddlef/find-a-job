@@ -1,9 +1,12 @@
 """Application workspace lifecycle endpoints."""
 
 from pathlib import Path
+import hashlib
+import json
 
 from fastapi import APIRouter, status
 from fastapi import File, UploadFile
+from fastapi import Header
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
@@ -32,7 +35,10 @@ from app.api.v1.schemas.application import (
     WorkflowStateResponse,
 )
 from app.api.v1.schemas.common import ErrorObject, ErrorResponse
-from app.domain.services.application_workspace_service import application_workspace_service
+from app.domain.services.application_workspace_service import (
+    IdempotencyStatus,
+    application_workspace_service,
+)
 from app.domain.services.communication_service import communication_service
 from app.domain.services.company_intel_service import company_intel_service
 from app.domain.services.interview_prep_service import interview_prep_service
@@ -64,7 +70,9 @@ async def create_application_workspace(
         company_name=payload.company_name,
     )
     return ApplicationWorkspaceDataResponse(
-        data=ApplicationWorkspaceResponse.model_validate(workspace.model_dump())
+        data=ApplicationWorkspaceResponse.model_validate(
+            workspace.model_dump(exclude={"idempotency_records"})
+        )
     )
 
 
@@ -78,7 +86,9 @@ async def get_application_workspace(
         return _not_found_response(application_id)
 
     return ApplicationWorkspaceDataResponse(
-        data=ApplicationWorkspaceResponse.model_validate(workspace.model_dump())
+        data=ApplicationWorkspaceResponse.model_validate(
+            workspace.model_dump(exclude={"idempotency_records"})
+        )
     )
 
 
@@ -99,7 +109,9 @@ async def select_application_resume(
         return _not_found_response(application_id)
 
     return ApplicationWorkspaceDataResponse(
-        data=ApplicationWorkspaceResponse.model_validate(workspace.model_dump())
+        data=ApplicationWorkspaceResponse.model_validate(
+            workspace.model_dump(exclude={"idempotency_records"})
+        )
     )
 
 
@@ -145,7 +157,9 @@ async def upload_application_resume(
         return _not_found_response(application_id)
 
     return ApplicationWorkspaceDataResponse(
-        data=ApplicationWorkspaceResponse.model_validate(workspace.model_dump())
+        data=ApplicationWorkspaceResponse.model_validate(
+            workspace.model_dump(exclude={"idempotency_records"})
+        )
     )
 
 
@@ -280,13 +294,50 @@ async def fetch_company_intel(
 )
 async def generate_cover_letter(
     application_id: str,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> ArtifactDataResponse | JSONResponse:
     """Generate one cover letter draft when explicitly requested by user."""
     workspace = application_workspace_service.get_workspace(application_id)
     if workspace is None:
         return _not_found_response(application_id)
 
-    content = communication_service.generate_cover_letter(
+    endpoint_name = "artifacts.cover_letter.generate"
+    payload_hash = _idempotency_payload_hash(
+        endpoint_name,
+        {
+            "company_name": workspace.company_name,
+            "target_role": workspace.target_role,
+            "resume_text": workspace.resume.raw_text if workspace.resume else None,
+            "jd_analysis": (
+                workspace.job_description_analysis.model_dump(mode="json")
+                if workspace.job_description_analysis
+                else None
+            ),
+        },
+    )
+    if idempotency_key:
+        status_result, replay_artifact = application_workspace_service.get_idempotent_artifact(
+            application_id=application_id,
+            endpoint=endpoint_name,
+            key=idempotency_key,
+            payload_hash=payload_hash,
+        )
+        if status_result == IdempotencyStatus.CONFLICT:
+            return _conflict_response(
+                code="idempotency_key_conflict",
+                message="Idempotency key already used with different payload.",
+                details={
+                    "application_id": application_id,
+                    "endpoint": endpoint_name,
+                    "idempotency_key": idempotency_key,
+                },
+            )
+        if status_result == IdempotencyStatus.REPLAY and replay_artifact is not None:
+            return ArtifactDataResponse(
+                data=ArtifactResponse.model_validate(replay_artifact.model_dump())
+            )
+
+    content, generation_metadata = communication_service.generate_cover_letter_with_trace(
         company_name=workspace.company_name,
         target_role=workspace.target_role,
         resume_text=(workspace.resume.raw_text if workspace.resume else None),
@@ -296,9 +347,18 @@ async def generate_cover_letter(
         application_id=application_id,
         artifact_type=ArtifactType.COVER_LETTER,
         content=content,
+        generation_metadata=generation_metadata,
     )
     if artifact is None:
         return _not_found_response(application_id)
+    if idempotency_key:
+        application_workspace_service.save_idempotency_record(
+            application_id=application_id,
+            endpoint=endpoint_name,
+            key=idempotency_key,
+            payload_hash=payload_hash,
+            artifact_id=artifact.artifact_id,
+        )
     return ArtifactDataResponse(data=ArtifactResponse.model_validate(artifact.model_dump()))
 
 
@@ -308,13 +368,50 @@ async def generate_cover_letter(
 )
 async def generate_cold_message(
     application_id: str,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> ArtifactDataResponse | JSONResponse:
     """Generate one cold message draft when explicitly requested by user."""
     workspace = application_workspace_service.get_workspace(application_id)
     if workspace is None:
         return _not_found_response(application_id)
 
-    content = communication_service.generate_cold_message(
+    endpoint_name = "artifacts.cold_message.generate"
+    payload_hash = _idempotency_payload_hash(
+        endpoint_name,
+        {
+            "company_name": workspace.company_name,
+            "target_role": workspace.target_role,
+            "resume_text": workspace.resume.raw_text if workspace.resume else None,
+            "jd_analysis": (
+                workspace.job_description_analysis.model_dump(mode="json")
+                if workspace.job_description_analysis
+                else None
+            ),
+        },
+    )
+    if idempotency_key:
+        status_result, replay_artifact = application_workspace_service.get_idempotent_artifact(
+            application_id=application_id,
+            endpoint=endpoint_name,
+            key=idempotency_key,
+            payload_hash=payload_hash,
+        )
+        if status_result == IdempotencyStatus.CONFLICT:
+            return _conflict_response(
+                code="idempotency_key_conflict",
+                message="Idempotency key already used with different payload.",
+                details={
+                    "application_id": application_id,
+                    "endpoint": endpoint_name,
+                    "idempotency_key": idempotency_key,
+                },
+            )
+        if status_result == IdempotencyStatus.REPLAY and replay_artifact is not None:
+            return ArtifactDataResponse(
+                data=ArtifactResponse.model_validate(replay_artifact.model_dump())
+            )
+
+    content, generation_metadata = communication_service.generate_cold_message_with_trace(
         company_name=workspace.company_name,
         target_role=workspace.target_role,
         resume_text=(workspace.resume.raw_text if workspace.resume else None),
@@ -324,9 +421,18 @@ async def generate_cold_message(
         application_id=application_id,
         artifact_type=ArtifactType.COLD_MESSAGE,
         content=content,
+        generation_metadata=generation_metadata,
     )
     if artifact is None:
         return _not_found_response(application_id)
+    if idempotency_key:
+        application_workspace_service.save_idempotency_record(
+            application_id=application_id,
+            endpoint=endpoint_name,
+            key=idempotency_key,
+            payload_hash=payload_hash,
+            artifact_id=artifact.artifact_id,
+        )
     return ArtifactDataResponse(data=ArtifactResponse.model_validate(artifact.model_dump()))
 
 
@@ -336,13 +442,55 @@ async def generate_cold_message(
 )
 async def generate_interview_prep(
     application_id: str,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> InterviewPrepDataResponse | JSONResponse:
     """Generate interview prep package on explicit user request."""
     workspace = application_workspace_service.get_workspace(application_id)
     if workspace is None:
         return _not_found_response(application_id)
 
-    package = interview_prep_service.generate(
+    endpoint_name = "interview_prep.generate"
+    payload_hash = _idempotency_payload_hash(
+        endpoint_name,
+        {
+            "company_name": workspace.company_name,
+            "target_role": workspace.target_role,
+            "resume_text": workspace.resume.raw_text if workspace.resume else None,
+            "jd_analysis": (
+                workspace.job_description_analysis.model_dump(mode="json")
+                if workspace.job_description_analysis
+                else None
+            ),
+        },
+    )
+    if idempotency_key:
+        status_result, replay_artifact = application_workspace_service.get_idempotent_artifact(
+            application_id=application_id,
+            endpoint=endpoint_name,
+            key=idempotency_key,
+            payload_hash=payload_hash,
+        )
+        if status_result == IdempotencyStatus.CONFLICT:
+            return _conflict_response(
+                code="idempotency_key_conflict",
+                message="Idempotency key already used with different payload.",
+                details={
+                    "application_id": application_id,
+                    "endpoint": endpoint_name,
+                    "idempotency_key": idempotency_key,
+                },
+            )
+        if status_result == IdempotencyStatus.REPLAY and replay_artifact is not None:
+            package_payload = InterviewPrepPackageResponse.model_validate_json(replay_artifact.content)
+            return InterviewPrepDataResponse(
+                data=InterviewPrepResultResponse(
+                    application_id=application_id,
+                    interview_prep=package_payload,
+                    artifact=ArtifactResponse.model_validate(replay_artifact.model_dump()),
+                )
+            )
+
+    package, generation_metadata = interview_prep_service.generate_with_trace(
         company_name=workspace.company_name,
         target_role=workspace.target_role,
         resume_text=(workspace.resume.raw_text if workspace.resume else None),
@@ -352,9 +500,18 @@ async def generate_interview_prep(
         application_id=application_id,
         artifact_type=ArtifactType.INTERVIEW_PREP,
         content=package.model_dump_json(),
+        generation_metadata=generation_metadata,
     )
     if artifact is None:
         return _not_found_response(application_id)
+    if idempotency_key:
+        application_workspace_service.save_idempotency_record(
+            application_id=application_id,
+            endpoint=endpoint_name,
+            key=idempotency_key,
+            payload_hash=payload_hash,
+            artifact_id=artifact.artifact_id,
+        )
 
     return InterviewPrepDataResponse(
         data=InterviewPrepResultResponse(
@@ -393,6 +550,17 @@ def _not_found_response(application_id: str) -> JSONResponse:
     return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content=error_payload.model_dump())
 
 
+def _conflict_response(code: str, message: str, details: dict[str, str]) -> JSONResponse:
+    error_payload = ErrorResponse(
+        error=ErrorObject(
+            code=code,
+            message=message,
+            details=details,
+        )
+    )
+    return JSONResponse(status_code=status.HTTP_409_CONFLICT, content=error_payload.model_dump())
+
+
 def _bad_request_response(
     code: str,
     application_id: str,
@@ -419,6 +587,12 @@ def _bad_request_response(
         )
     )
     return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content=error_payload.model_dump())
+
+
+def _idempotency_payload_hash(endpoint: str, payload: dict[str, object]) -> str:
+    normalized = {"endpoint": endpoint, "payload": payload}
+    encoded = json.dumps(normalized, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def _mime_type_from_extension(extension: str) -> str:

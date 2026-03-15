@@ -38,6 +38,9 @@ def test_interview_prep_contains_classic_question_and_schema_fields() -> None:
     artifact = data["artifact"]
     assert artifact["artifact_type"] == "interview_prep"
     assert artifact["version"] == 1
+    assert artifact["generation_metadata"]["prompt_key"]
+    assert artifact["generation_metadata"]["prompt_version"]
+    assert artifact["generation_metadata"]["model_id"]
 
 
 def test_interview_prep_marks_workflow_step_done() -> None:
