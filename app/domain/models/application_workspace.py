@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.domain.models.artifact import GeneratedArtifact
 from app.domain.models.company_intel import CompanyIntel
 from app.domain.models.job_description import JobDescriptionAnalysis
+from app.domain.models.resume_polish import ResumePolishResult
 from app.domain.models.resume import ResumeProfile
 from app.domain.models.workflow import WorkflowStepState
 
@@ -22,6 +23,7 @@ class ApplicationWorkspace(BaseModel):
     created_at: datetime
     resume: ResumeProfile | None = None
     job_description_analysis: JobDescriptionAnalysis | None = None
+    resume_polish_result: ResumePolishResult | None = None
     workflow_state: list[WorkflowStepState] = Field(default_factory=list)
     company_intel: CompanyIntel | None = None
     artifacts: list[GeneratedArtifact] = Field(default_factory=list)

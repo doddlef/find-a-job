@@ -15,6 +15,8 @@ This document defines coding and formatting rules for the FastAPI backend so the
 - Language: Python 3.12+
 - Framework: FastAPI
 - Data validation: Pydantic
+- Database: PostgreSQL 17 (Docker for local development)
+- Default local LLM provider: Ollama (`llama3:8b`)
 - Async-first for I/O-bound operations
 
 ## 3. Project Structure
@@ -113,6 +115,11 @@ Response style:
 ## 8.1 LLM Orchestration Contract
 
 - Default implementation uses internal service/workflow orchestration plus a thin provider-agnostic client abstraction.
+- Default local provider configuration:
+  - `LLM_BACKEND=ollama`
+  - `OLLAMA_BASE_URL=http://localhost:11434`
+  - `OLLAMA_MODEL=llama3:8b`
+  - `OLLAMA_TIMEOUT_SECONDS=60`
 - Keep LLM framework dependencies optional; do not require LangChain for core MVP flows.
 - If a framework is introduced, wrap it behind internal interfaces so API/domain layers stay framework-agnostic.
 - Framework-driven automatic chaining is not allowed to bypass explicit user-triggered workflow gates.

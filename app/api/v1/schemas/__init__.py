@@ -1,22 +1,46 @@
 """API schemas for v1 endpoints."""
 
 from app.api.v1.schemas.application import (
+    ApplicationCreateRequest,
+    ApplicationWorkspaceDataResponse,
     ApplicationWorkspaceResponse,
     ArtifactResponse,
     CompanyIntelResponse,
+    JobDescriptionAnalysisDataResponse,
+    JobDescriptionAnalysisResultResponse,
+    JobDescriptionAnalyzeRequest,
     JobDescriptionAnalysisResponse,
+    ResumeSelectRequest,
+    ResumeExportPdfDataResponse,
+    ResumeExportPdfResponse,
+    ResumePolishResultDataResponse,
+    ResumePolishResultResponse,
     ResumeResponse,
+    WorkflowStateDataResponse,
+    WorkflowStateResponse,
     WorkflowStepStateResponse,
 )
 from app.api.v1.schemas.common import ErrorObject, ErrorResponse
 
 __all__ = [
+    "ApplicationCreateRequest",
+    "ApplicationWorkspaceDataResponse",
     "ApplicationWorkspaceResponse",
     "ArtifactResponse",
     "CompanyIntelResponse",
     "ErrorObject",
     "ErrorResponse",
+    "JobDescriptionAnalysisDataResponse",
+    "JobDescriptionAnalysisResultResponse",
+    "JobDescriptionAnalyzeRequest",
     "JobDescriptionAnalysisResponse",
+    "ResumeExportPdfDataResponse",
+    "ResumeExportPdfResponse",
+    "ResumePolishResultDataResponse",
+    "ResumePolishResultResponse",
+    "ResumeSelectRequest",
     "ResumeResponse",
+    "WorkflowStateDataResponse",
+    "WorkflowStateResponse",
     "WorkflowStepStateResponse",
 ]

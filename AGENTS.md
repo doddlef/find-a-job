@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-Current repository layout is minimal and backend-first:
+The current repository layout is minimal and backend-first:
 
 - `main.py`: FastAPI entrypoint.
 - `test_main.http`: quick manual API request checks.
@@ -12,7 +12,9 @@ Current repository layout is minimal and backend-first:
   - `task.md` (ordered delivery plan),
   - `dairy.md` (change/failure log).
 
-As implementation grows, prefer:
+Please read files in `docs/` for more details.
+
+As the implementation grows, prefer:
 
 - `app/api/v1/endpoints/` for HTTP routes
 - `app/domain/services/` for business logic
@@ -23,6 +25,10 @@ As implementation grows, prefer:
 
 - `python -m venv .venv && source .venv/bin/activate`: create and activate local environment.
 - `pip install -r requirements.txt` (when present): install dependencies.
+- `docker compose up -d postgres`: start local PostgreSQL 17 service.
+- `docker compose down`: stop local PostgreSQL service.
+- `ollama pull llama3:8b`: download the local model used by backend generation.
+- `ollama serve`: start Ollama local API server (`http://localhost:11434`).
 - `uvicorn main:app --reload`: run local API server.
 - `pytest -q`: run automated tests.
 
@@ -56,7 +62,7 @@ If tooling is added per `docs/contract.md`, also run:
 - PRs should include:
   - summary of behavior changes,
   - test evidence (commands + results),
-  - docs updates when contracts/API/workflows change.
+  - docs update when contracts/API/workflows change.
 
 ## Security & Configuration Notes
 

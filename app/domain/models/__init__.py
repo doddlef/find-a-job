@@ -11,6 +11,7 @@ from app.domain.models.enums import (
     WorkflowStep,
 )
 from app.domain.models.job_description import JobDescriptionAnalysis, RequirementItem
+from app.domain.models.resume_polish import ResumePolishResult
 from app.domain.models.resume import ResumeProfile
 from app.domain.models.workflow import WorkflowStepState
 
@@ -23,6 +24,7 @@ __all__ = [
     "JobDescriptionAnalysis",
     "PriorityLevel",
     "RequirementItem",
+    "ResumePolishResult",
     "ResumeProfile",
     "ResumeSource",
     "WorkflowProgress",

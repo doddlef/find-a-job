@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 from app.domain.models.enums import ArtifactType, PriorityLevel, ResumeSource, WorkflowProgress, WorkflowStep
 
@@ -39,6 +39,15 @@ class ResumeResponse(BaseModel):
     source: ResumeSource
     raw_text: str | None = None
     file_name: str | None = None
+
+
+class ResumePolishResultResponse(BaseModel):
+    """Resume polish payload."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    profile_gaps: list[str] = Field(default_factory=list)
+    improvement_points: list[str] = Field(default_factory=list)
 
 
 class WorkflowStepStateResponse(BaseModel):
@@ -97,6 +106,116 @@ class ApplicationWorkspaceResponse(BaseModel):
     created_at: datetime
     resume: ResumeResponse | None = None
     job_description_analysis: JobDescriptionAnalysisResponse | None = None
+    resume_polish_result: ResumePolishResultResponse | None = None
     workflow_state: list[WorkflowStepStateResponse] = Field(default_factory=list)
     company_intel: CompanyIntelResponse | None = None
     artifacts: list[ArtifactResponse] = Field(default_factory=list)
+
+
+class ApplicationCreateRequest(BaseModel):
+    """Create workspace request payload."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    target_role: str = Field(min_length=1)
+    company_name: str = Field(min_length=1)
+
+
+class ResumeSelectRequest(BaseModel):
+    """Resume source selection request payload."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    source: ResumeSource
+    resume_id: str | None = None
+    raw_text: str | None = None
+    file_name: str | None = None
+
+    @model_validator(mode="after")
+    def validate_source_requirements(self) -> "ResumeSelectRequest":
+        """Enforce source-specific required fields."""
+        if self.source == ResumeSource.UPLOAD:
+            if not self.raw_text and not self.file_name:
+                raise ValueError("upload source requires raw_text or file_name")
+            return self
+
+        if not self.resume_id:
+            raise ValueError("pre_stored source requires resume_id")
+        return self
+
+
+class JobDescriptionAnalyzeRequest(BaseModel):
+    """JD analysis request payload."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    jd_text: str = Field(min_length=1)
+
+
+class WorkflowStateResponse(BaseModel):
+    """Workflow state read response payload."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    application_id: str = Field(min_length=1)
+    workflow_state: list[WorkflowStepStateResponse] = Field(default_factory=list)
+
+
+class ApplicationWorkspaceDataResponse(BaseModel):
+    """Workspace response envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    data: ApplicationWorkspaceResponse
+
+
+class WorkflowStateDataResponse(BaseModel):
+    """Workflow state response envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    data: WorkflowStateResponse
+
+
+class JobDescriptionAnalysisResultResponse(BaseModel):
+    """JD analysis result payload tied to one workspace."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    application_id: str = Field(min_length=1)
+    analysis: JobDescriptionAnalysisResponse
+
+
+class JobDescriptionAnalysisDataResponse(BaseModel):
+    """JD analysis response envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    data: JobDescriptionAnalysisResultResponse
+
+
+class ResumePolishResultDataResponse(BaseModel):
+    """Resume polish response envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    data: ResumePolishResultResponse
+
+
+class ResumeExportPdfResponse(BaseModel):
+    """Polished resume PDF export payload."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    application_id: str = Field(min_length=1)
+    file_name: str = Field(min_length=1)
+    mime_type: str = Field(min_length=1)
+    content_base64: str = Field(min_length=1)
+
+
+class ResumeExportPdfDataResponse(BaseModel):
+    """PDF export response envelope."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    data: ResumeExportPdfResponse

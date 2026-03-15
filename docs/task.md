@@ -28,7 +28,7 @@
     "index": 3,
     "title": "Implement Workspace Lifecycle APIs",
     "instruction": "Implement APIs to create/read application workspace and read workflow state in account-less mode.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run API tests for create workspace, get workspace, get workflow state.",
     "deliverables": [
       "POST /api/v1/applications",
@@ -40,7 +40,7 @@
     "index": 4,
     "title": "Implement Resume Source Selection",
     "instruction": "Add endpoint/service for selecting resume source (upload or pre-stored) and persist selection under workspace.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run API and service tests for both source types and invalid source handling.",
     "deliverables": [
       "POST /api/v1/applications/{id}/resume/select",
@@ -51,7 +51,7 @@
     "index": 5,
     "title": "Implement JD Analysis Step",
     "instruction": "Implement explicit trigger for JD analysis and return structured key points: salary, requirement, location, priorities, and suggestion rate.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests verifying response schema and required output fields.",
     "deliverables": [
       "POST /api/v1/applications/{id}/job-descriptions/analyze",
@@ -63,7 +63,7 @@
     "index": 6,
     "title": "Implement Resume Polish Step",
     "instruction": "Implement explicit trigger for profile gap detection and point-form resume improvements. Keep PDF generation as separate optional endpoint.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests for polish output and optional PDF export path.",
     "deliverables": [
       "POST /api/v1/applications/{id}/resumes/polish",
@@ -137,6 +137,19 @@
     "deliverables": [
       "Passing test report",
       "Docs synchronized with implementation"
+    ]
+  },
+  {
+    "index": 13,
+    "title": "Integrate Ollama LLM Client",
+    "instruction": "Introduce an Ollama-backed provider-agnostic LLM client and wire JD/resume generation paths to use it with safe fallback behavior.",
+    "progress": "done",
+    "test_requirement": "Run tests for LLM JSON parsing plus service fallback behavior, then full suite.",
+    "deliverables": [
+      "OllamaLLMClient implementation",
+      "Configurable env-based LLM settings",
+      "Service integration with fallback",
+      "Updated docs and env example"
     ]
   }
 ]

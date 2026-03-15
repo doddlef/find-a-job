@@ -154,6 +154,11 @@ Suggested core entities:
 - `CompanyIntel`
 - `GeneratedArtifact` (cover letter, messages, interview packs)
 
+Persistence baseline:
+
+- Use PostgreSQL 17 as the primary datastore.
+- In early iterations, workspace payload can be stored as JSONB with explicit versioning.
+
 ### 5.4 External Integrations
 
 - LLM provider(s) for analysis/generation.
@@ -163,6 +168,7 @@ Suggested core entities:
 LLM integration strategy for MVP:
 
 - Start with a provider-agnostic internal client abstraction (for example: `LLMClient`) under `app/infra/clients/`.
+- Use Ollama as the default local runtime in v1 (`llama3:8b` via `OLLAMA_MODEL`).
 - Keep orchestration explicit in project workflows/services; avoid framework-driven hidden chaining.
 - Do not adopt LangChain as a default dependency in MVP.
 - Consider LangGraph only when workflow complexity requires branching graphs, durable execution, or human-in-the-loop checkpoints that are hard to maintain with explicit service code.
