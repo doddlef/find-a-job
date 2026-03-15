@@ -15,3 +15,7 @@
 - 2026-03-16T00:16:47+11:00 | task: 2 Define Domain Models and Schemas | event: task finished | test: `pytest -q` -> 8 passed
 
 ---
+
+- 2026-03-16T00:20:52+11:00 | task: 12 Final Verification and Documentation Sync | event: synchronized docs with architecture decision (provider-agnostic client first, no LangChain by default, LangGraph only when justified) | test: `pytest -q` -> 8 passed
+
+---

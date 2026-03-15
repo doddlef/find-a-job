@@ -160,6 +160,13 @@ Suggested core entities:
 - Optional web/news providers for company intelligence.
 - Optional ATS/job-board ingestion connectors.
 
+LLM integration strategy for MVP:
+
+- Start with a provider-agnostic internal client abstraction (for example: `LLMClient`) under `app/infra/clients/`.
+- Keep orchestration explicit in project workflows/services; avoid framework-driven hidden chaining.
+- Do not adopt LangChain as a default dependency in MVP.
+- Consider LangGraph only when workflow complexity requires branching graphs, durable execution, or human-in-the-loop checkpoints that are hard to maintain with explicit service code.
+
 ### 5.5 Security and Governance
 
 - Account-less access model in v1 (no authentication dependency).

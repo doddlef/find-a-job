@@ -110,6 +110,14 @@ Response style:
   - `version`
   - `created_at`
 
+## 8.1 LLM Orchestration Contract
+
+- Default implementation uses internal service/workflow orchestration plus a thin provider-agnostic client abstraction.
+- Keep LLM framework dependencies optional; do not require LangChain for core MVP flows.
+- If a framework is introduced, wrap it behind internal interfaces so API/domain layers stay framework-agnostic.
+- Framework-driven automatic chaining is not allowed to bypass explicit user-triggered workflow gates.
+- Prompt templates and model settings must be versioned and traceable for each generated artifact.
+
 ## 9. Logging and Observability
 
 - Use structured logging (JSON preferred in production).
