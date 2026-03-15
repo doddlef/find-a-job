@@ -29,7 +29,7 @@
     "index": 3,
     "title": "Build Workspace Bootstrap Flow",
     "instruction": "Implement UI flow for create workspace and load workspace state.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run build/lint; test create and load workflow success/failure states.",
     "deliverables": [
       "Workspace creation form",

@@ -198,3 +198,17 @@ Huge change completed and task finished: added React Router app routing (`Browse
 Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
 
 ---
+### 2026-03-16T01:53:47+11:00 - 3 Build Workspace Bootstrap Flow
+
+Failure caught during mandatory checks: `npm run build` failed because `FormEvent` in `workspace-bootstrap.tsx` must be imported as a type-only import under `verbatimModuleSyntax`.
+
+Test: `cd frontend && npm run build` -> failed; `cd frontend && npm run lint` -> passed.
+
+---
+### 2026-03-16T01:54:10+11:00 - 3 Build Workspace Bootstrap Flow
+
+Huge change completed and task finished: implemented workspace bootstrap UI with create-workspace form, existing-workspace loader, TanStack Query reads for workspace/workflow-state, and workflow table rendering with loading/error states.
+
+Test: `cd frontend && npm run build` -> passed; `cd frontend && npm run lint` -> passed.
+
+---
