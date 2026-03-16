@@ -59,6 +59,12 @@ def test_resume_polish_returns_gap_and_improvement_points() -> None:
     data = response.json()["data"]
     assert len(data["profile_gaps"]) >= 1
     assert len(data["improvement_points"]) >= 1
+    assert len(data["rewrite_mappings"]) >= 1
+    first_rewrite = data["rewrite_mappings"][0]
+    assert first_rewrite["source_bullet"]
+    assert first_rewrite["rewritten_bullet"]
+    assert first_rewrite["why_this_change"]
+    assert first_rewrite["jd_requirement_linked"]
     assert data["generation_metadata"]["prompt_key"]
     assert data["generation_metadata"]["prompt_version"]
     assert data["generation_metadata"]["model_id"]

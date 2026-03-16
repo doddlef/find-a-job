@@ -5,7 +5,7 @@ from io import BytesIO
 
 from app.domain.models.generation_metadata import GenerationMetadata
 from app.domain.models.job_description import JobDescriptionAnalysis
-from app.domain.models.resume_polish import ResumePolishResult
+from app.domain.models.resume_polish import ResumeBulletRewrite, ResumePolishResult
 from app.infra.clients import build_llm_client
 from app.infra.clients.llm_client import LLMClient
 from app.infra.prompts import prompt_registry
@@ -39,6 +39,8 @@ class ResumePolishService:
         )
         payload = self._llm_client.generate_json(system_prompt=system_prompt, user_prompt=user_prompt)
         result = ResumePolishResult.model_validate(payload)
+        if not result.rewrite_mappings:
+            result.rewrite_mappings = self._build_rewrite_mappings(resume_text, jd_analysis)
         result.generation_metadata = GenerationMetadata(
             prompt_key=template.prompt_key,
             prompt_version=template.prompt_version,
@@ -83,9 +85,12 @@ class ResumePolishService:
                 "Prepare one bullet showing level/impact alignment with salary band expectations."
             )
 
+        rewrite_mappings = self._build_rewrite_mappings(resume_text, jd_analysis)
+
         return ResumePolishResult(
             profile_gaps=profile_gaps[:8],
             improvement_points=improvement_points[:8],
+            rewrite_mappings=rewrite_mappings,
             generation_metadata=GenerationMetadata(
                 prompt_key="resume_polish_fallback",
                 prompt_version="v1",
@@ -145,11 +150,53 @@ class ResumePolishService:
         draw_line("Improvement Points", heading=True)
         for point in polish_result.improvement_points:
             draw_line(f"- {point}", indent=1)
+        if polish_result.rewrite_mappings:
+            y -= 4
+            draw_line("Bullet Rewrites", heading=True)
+            for item in polish_result.rewrite_mappings[:6]:
+                draw_line(f"- Source: {item.source_bullet}", indent=1)
+                draw_line(f"  Rewrite: {item.rewritten_bullet}", indent=1)
+                draw_line(f"  Why: {item.why_this_change}", indent=1)
+                draw_line(f"  Linked JD: {item.jd_requirement_linked}", indent=1)
 
         pdf.save()
         pdf_content = buffer.getvalue()
         buffer.close()
         return base64.b64encode(pdf_content).decode("utf-8")
+
+    def _build_rewrite_mappings(
+        self,
+        resume_text: str,
+        jd_analysis: JobDescriptionAnalysis,
+    ) -> list[ResumeBulletRewrite]:
+        """Build deterministic source-to-rewrite mappings aligned to JD requirements."""
+        source_bullets = _extract_resume_bullets(resume_text)
+        if not source_bullets:
+            source_bullets = [
+                "Delivered backend features with cross-functional collaboration."
+            ]
+
+        requirement_texts = [item.text for item in jd_analysis.requirements]
+        if not requirement_texts:
+            requirement_texts = ["role-relevant engineering delivery"]
+
+        rewrites: list[ResumeBulletRewrite] = []
+        max_items = min(3, len(source_bullets))
+        for index in range(max_items):
+            source = source_bullets[index]
+            linked_requirement = requirement_texts[index % len(requirement_texts)]
+            rewritten = _rewrite_bullet(source, linked_requirement)
+            rewrites.append(
+                ResumeBulletRewrite(
+                    source_bullet=source,
+                    rewritten_bullet=rewritten,
+                    why_this_change=(
+                        "Aligns resume language with JD requirement and adds measurable impact framing."
+                    ),
+                    jd_requirement_linked=linked_requirement,
+                )
+            )
+        return rewrites
 
 
 def _wrap_text(text: str, max_chars: int) -> list[str]:
@@ -166,6 +213,29 @@ def _wrap_text(text: str, max_chars: int) -> list[str]:
         current = word
     chunks.append(current)
     return chunks
+
+
+def _extract_resume_bullets(resume_text: str) -> list[str]:
+    bullets: list[str] = []
+    for line in resume_text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith(("-", "*", "•")):
+            bullets.append(stripped.lstrip("-*• ").strip())
+            continue
+        lower = stripped.lower()
+        if lower.startswith(("built ", "led ", "implemented ", "designed ", "improved ")):
+            bullets.append(stripped)
+    return bullets[:6]
+
+
+def _rewrite_bullet(source_bullet: str, requirement_text: str) -> str:
+    base = source_bullet.rstrip(".")
+    return (
+        f"{base}, directly supporting requirement '{requirement_text}', "
+        "and delivered measurable impact through improved reliability and performance."
+    )
 
 
 resume_polish_service = ResumePolishService(llm_client=build_llm_client())

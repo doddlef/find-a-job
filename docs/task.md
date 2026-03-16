@@ -305,7 +305,7 @@
     "index": 26,
     "title": "Integrate Tavily Web Search for Company Intel",
     "instruction": "Add a Tavily-backed web search client and integrate it into company-intel fetch flow so company signals are grounded in real web results with source links and timestamps. Keep explicit trigger behavior and fallback path when search fails.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests for successful Tavily search integration, LLM synthesis from search results, source_url/published_at presence, and fallback behavior when Tavily is unavailable or returns invalid data.",
     "deliverables": [
       "Provider-agnostic web search client interface under app/infra/clients",
@@ -319,7 +319,7 @@
     "index": 27,
     "title": "Optimize LLM Client Lifecycle and Reuse",
     "instruction": "Refactor LLM client construction to avoid duplicate provider clients and per-request HTTP client creation. Implement process-local lazy singleton behavior for `build_llm_client` and persistent HTTP connection reuse inside `OllamaLLMClient`.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests verifying repeated `build_llm_client` calls return the same instance per process, `OllamaLLMClient` reuses one HTTP client across calls, and FastAPI shutdown cleanly closes client resources.",
     "deliverables": [
       "Cached/lazy `build_llm_client` implementation",
@@ -333,7 +333,7 @@
     "index": 28,
     "title": "Add Bullet-Level Resume Rewrite Suggestions",
     "instruction": "Upgrade resume polish output from high-level guidance to edit-level rewrites. For each selected resume bullet, return structured original-to-rewritten mapping aligned to JD requirements and measurable impact language.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run tests validating polish response includes at least one rewrite mapping with `source_bullet`, `rewritten_bullet`, `why_this_change`, and `jd_requirement_linked`, plus fallback behavior when source bullets are insufficient.",
     "deliverables": [
       "Resume polish schema updates for bullet rewrite mappings",

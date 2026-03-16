@@ -49,8 +49,19 @@ class ResumePolishResultResponse(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
+    class RewriteMappingResponse(BaseModel):
+        """Bullet-level rewrite mapping response item."""
+
+        model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+        source_bullet: str = Field(min_length=1)
+        rewritten_bullet: str = Field(min_length=1)
+        why_this_change: str = Field(min_length=1)
+        jd_requirement_linked: str = Field(min_length=1)
+
     profile_gaps: list[str] = Field(default_factory=list)
     improvement_points: list[str] = Field(default_factory=list)
+    rewrite_mappings: list[RewriteMappingResponse] = Field(default_factory=list)
     generation_metadata: "GenerationMetadataResponse | None" = None
 
 

@@ -1,6 +1,7 @@
 """Ollama-backed LLM client implementation."""
 
 import json
+from threading import Lock
 from time import perf_counter
 from typing import Any
 
@@ -18,6 +19,8 @@ class OllamaLLMClient:
         self._base_url = base_url.rstrip("/")
         self._model = model
         self._timeout_seconds = timeout_seconds
+        self._client: httpx.Client | None = None
+        self._lock = Lock()
 
     @property
     def model_id(self) -> str:
@@ -29,18 +32,17 @@ class OllamaLLMClient:
         prompt = f"System:\n{system_prompt}\n\nUser:\n{user_prompt}"
         start = perf_counter()
         status_code = 0
-        with httpx.Client(timeout=self._timeout_seconds) as client:
-            response = client.post(
-                f"{self._base_url}/api/generate",
-                json={
-                    "model": self._model,
-                    "prompt": prompt,
-                    "stream": False,
-                    "options": {"temperature": 0.2},
-                },
-            )
-            status_code = response.status_code
-            response.raise_for_status()
+        response = self._get_or_create_client().post(
+            f"{self._base_url}/api/generate",
+            json={
+                "model": self._model,
+                "prompt": prompt,
+                "stream": False,
+                "options": {"temperature": 0.2},
+            },
+        )
+        status_code = response.status_code
+        response.raise_for_status()
         duration_ms = round((perf_counter() - start) * 1000, 3)
         log_event(
             _logger,
@@ -58,6 +60,20 @@ class OllamaLLMClient:
         if not isinstance(payload, dict):
             raise ValueError("Ollama did not return a JSON object")
         return payload
+
+    def close(self) -> None:
+        """Close the underlying HTTP client if initialized."""
+        with self._lock:
+            if self._client is None:
+                return
+            self._client.close()
+            self._client = None
+
+    def _get_or_create_client(self) -> httpx.Client:
+        with self._lock:
+            if self._client is None:
+                self._client = httpx.Client(timeout=self._timeout_seconds)
+            return self._client
 
 
 def _extract_json_payload(raw_text: str) -> Any:

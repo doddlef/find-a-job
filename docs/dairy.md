@@ -420,3 +420,39 @@ huge change completed and task finished: added root `Makefile` with canonical se
 Test: `make setup` -> passed; `make test` -> backend `72 passed`, frontend `lint` + `build` passed.
 
 ---
+### 2026-03-16T11:04:36+11:00 - 26 Integrate Tavily Web Search for Company Intel
+
+failure caught during mandatory tests: `CompanyIntelService` non-search LLM path failed after defaulting prompt to `company_intel/v2` because `search_results_json` was not passed; fixed by providing `search_results_json="[]"` in direct LLM path.
+
+Test: `source .venv/bin/activate && pytest -q tests/test_tavily_web_search_client.py tests/test_llm_client_integration.py tests/test_company_intel_api.py` -> initially failed, then passed.
+
+---
+
+### 2026-03-16T11:04:36+11:00 - 26 Integrate Tavily Web Search for Company Intel
+
+huge change completed and task finished: added provider-agnostic web search contract, Tavily client implementation, env-based Tavily configuration, company-intel search-first flow (Tavily -> LLM synthesis) with deterministic fallback when search/LLM fails, and new tests for Tavily parsing plus search integration/failure behavior.
+
+Test: `source .venv/bin/activate && pytest -q` -> 76 passed.
+
+---
+### 2026-03-16T11:13:05+11:00 - 27 Optimize LLM Client Lifecycle and Reuse
+
+huge change completed and task finished: implemented process-local lazy singleton caching for infra clients (`build_llm_client`), refactored `OllamaLLMClient` to reuse one persistent `httpx.Client` across calls, added FastAPI lifespan shutdown hook to close cached clients, and added lifecycle tests for singleton/reuse/shutdown cleanup.
+
+Test: `source .venv/bin/activate && pytest -q tests/test_llm_client_lifecycle.py tests/test_llm_client_integration.py` -> 15 passed; `source .venv/bin/activate && pytest -q` -> 79 passed.
+
+---
+### 2026-03-16T11:15:19+11:00 - 28 Add Bullet-Level Resume Rewrite Suggestions
+
+huge change completed and task finished: upgraded resume polish schema/output to include bullet-level rewrite mappings (`source_bullet`, `rewritten_bullet`, `why_this_change`, `jd_requirement_linked`), added deterministic mapping generation fallback when resume bullets are sparse, updated resume polish prompt schema, and updated endpoint documentation.
+
+Test: `source .venv/bin/activate && pytest -q tests/test_resume_polish_api.py tests/test_llm_client_integration.py` -> 17 passed; `source .venv/bin/activate && pytest -q` -> 80 passed.
+
+---
+### 2026-03-16T11:16:55+11:00 - 23 Add Prompt and Model Version Registry
+
+updated communication prompt templates by adding external versioned files `app/prompts/communication_cover_letter/v2.md` and `app/prompts/communication_cold_message/v2.md`, including first-touch coffee chat guidance for cold outreach.
+
+Test: N/A (prompt content update only; no runtime code path changed).
+
+---

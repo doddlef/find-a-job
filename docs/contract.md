@@ -120,6 +120,8 @@ Response style:
   - `OLLAMA_BASE_URL=http://localhost:11434`
   - `OLLAMA_MODEL=llama3:8b`
   - `OLLAMA_TIMEOUT_SECONDS=60`
+- LLM client construction uses process-local lazy singleton caching.
+- In multi-worker deployments, each worker process owns its own singleton client instance (no cross-process sharing).
 - Keep LLM framework dependencies optional; do not require LangChain for core MVP flows.
 - If a framework is introduced, wrap it behind internal interfaces so API/domain layers stay framework-agnostic.
 - Framework-driven automatic chaining is not allowed to bypass explicit user-triggered workflow gates.

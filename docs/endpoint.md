@@ -51,7 +51,11 @@ Base URL prefix: `/api/v1`
 
 - `POST /applications/{application_id}/resumes/polish`
 - Purpose: explicit trigger for gap analysis + improvement points.
-- Response includes `data.generation_metadata`.
+- Response includes:
+  - `profile_gaps[]`
+  - `improvement_points[]`
+  - `rewrite_mappings[]` with `source_bullet`, `rewritten_bullet`, `why_this_change`, `jd_requirement_linked`
+  - `generation_metadata`
 
 - `POST /applications/{application_id}/resumes/export-pdf`
 - Purpose: explicit trigger to export polished resume.
@@ -61,6 +65,8 @@ Base URL prefix: `/api/v1`
 - `POST /applications/{application_id}/company-intel/fetch`
 - Purpose: explicit trigger for company signals.
 - Returns `relevance_note` + `signals[]` (`title`, `summary`, `source_url`, `published_at`) plus `intel.generation_metadata`.
+- Backend flow: Tavily web search (when configured) -> LLM synthesis -> structured intel payload.
+- Fallback: if Tavily/LLM fails, deterministic fallback still returns valid `signals[]`.
 
 ## Communication Assets
 - `POST /applications/{application_id}/artifacts/cover-letter/generate`

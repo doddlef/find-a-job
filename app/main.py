@@ -1,5 +1,6 @@
 """FastAPI app factory."""
 
+from contextlib import asynccontextmanager
 from time import perf_counter
 from uuid import uuid4
 
@@ -10,14 +11,24 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger, log_event
+from app.infra.clients import close_infra_clients
 
 _logger = get_logger(__name__)
+
+
+@asynccontextmanager
+async def app_lifespan(_: FastAPI):
+    """Application lifespan hooks for infra resource cleanup."""
+    try:
+        yield
+    finally:
+        close_infra_clients()
 
 
 def create_app() -> FastAPI:
     """Create and configure FastAPI application."""
     configure_logging()
-    application = FastAPI(title=settings.app_name)
+    application = FastAPI(title=settings.app_name, lifespan=app_lifespan)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allow_origins,
