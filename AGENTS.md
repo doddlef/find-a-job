@@ -23,6 +23,14 @@ As the implementation grows, prefer:
 
 ## Build, Test, and Development Commands
 
+- `make setup`: install backend/frontend dependencies in a consistent way.
+- `make db-up` / `make db-down`: start/stop local PostgreSQL 17.
+- `make migrate`: run Alembic migrations to latest schema.
+- `make dev-backend`: run backend at `http://127.0.0.1:8001`.
+- `make dev-frontend`: run frontend Vite dev server.
+- `make test-backend`: run backend automated tests.
+- `make test-frontend`: run frontend lint + build checks.
+- `make test`: run backend + frontend checks.
 - `python -m venv .venv && source .venv/bin/activate`: create and activate local environment.
 - `pip install -r requirements.txt` (when present): install dependencies.
 - `docker compose up -d postgres`: start local PostgreSQL 17 service.

@@ -43,6 +43,12 @@ All workflow actions are explicit (no auto-step), and the UI enforces prerequisi
 - Persist active `application_id` in a shared workspace session context.
 - Use route-level lazy loading via `React.lazy` + `Suspense`.
 
+## Local Commands
+
+- `make setup` to install backend/frontend dependencies.
+- `make dev-frontend` to run Vite dev server.
+- `make test-frontend` to run frontend lint + build checks.
+
 ## Non-Goals (Current Stage)
 
 - Authentication/account system.

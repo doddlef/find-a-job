@@ -293,7 +293,7 @@
     "index": 25,
     "title": "Standardize Local Dev Commands and Environment",
     "instruction": "Add consistent local developer commands and environment bootstrapping to reduce test/runtime drift across shells and virtual environments.",
-    "progress": "pending",
+    "progress": "done",
     "test_requirement": "Run standardized setup/test commands from a clean shell and verify backend tests and frontend lint/build succeed using documented workflow.",
     "deliverables": [
       "One-command setup and test entrypoints (for example Makefile targets)",

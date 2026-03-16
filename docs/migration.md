@@ -14,6 +14,8 @@ This project uses Alembic for PostgreSQL schema migrations.
 
 ## Commands
 
+- Canonical command:
+  - `make migrate`
 - Upgrade to latest schema:
   - `alembic upgrade head`
 - Downgrade one revision:

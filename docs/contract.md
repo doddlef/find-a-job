@@ -170,3 +170,16 @@ A task is done only if:
 2. Tests for changed behavior are added/updated and passing.
 3. API/schema changes are documented.
 4. No unintended automatic step-forward behavior is introduced.
+
+## 14. Canonical Local Commands
+
+Use root `Makefile` targets as canonical local workflow to reduce shell drift:
+
+- `make setup`
+- `make db-up`
+- `make migrate`
+- `make dev-backend`
+- `make dev-frontend`
+- `make test-backend`
+- `make test-frontend`
+- `make test`

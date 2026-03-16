@@ -413,3 +413,10 @@ huge change completed and task finished: added `Idempotency-Key` support for cov
 Test: `source .venv/bin/activate && pytest -q` -> 72 passed.
 
 ---
+### 2026-03-16T11:00:00+11:00 - 25 Standardize Local Dev Commands and Environment
+
+huge change completed and task finished: added root `Makefile` with canonical setup/dev/db/migrate/test commands for backend and frontend, and updated contributor/developer docs to use Make targets as the standard workflow.
+
+Test: `make setup` -> passed; `make test` -> backend `72 passed`, frontend `lint` + `build` passed.
+
+---
