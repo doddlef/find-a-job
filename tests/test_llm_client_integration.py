@@ -79,6 +79,14 @@ def test_extract_json_payload_parses_fenced_json() -> None:
     assert parsed["salary"] == "$100k-$120k"
 
 
+def test_extract_json_payload_repairs_raw_newline_in_json_string() -> None:
+    raw = '{"content":"Line 1\nLine 2"}'
+
+    parsed = _extract_json_payload(raw)
+
+    assert parsed["content"] == "Line 1\nLine 2"
+
+
 def test_job_description_service_uses_llm_payload_when_valid() -> None:
     service = JobDescriptionService(
         llm_client=_StaticLLMClient(

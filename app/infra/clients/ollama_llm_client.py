@@ -38,6 +38,7 @@ class OllamaLLMClient:
                 "model": self._model,
                 "prompt": prompt,
                 "stream": False,
+                "format": "json",
                 "options": {"temperature": 0.2},
             },
         )
@@ -93,4 +94,52 @@ def _extract_json_payload(raw_text: str) -> Any:
         end = text.rfind("}")
         if start == -1 or end == -1 or end <= start:
             raise
-        return json.loads(text[start : end + 1])
+        candidate = text[start : end + 1]
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            return json.loads(_escape_control_chars_in_json_strings(candidate))
+
+
+def _escape_control_chars_in_json_strings(value: str) -> str:
+    """Escape raw control characters within JSON strings.
+
+    Some models occasionally emit literal newlines/tabs in string values, which
+    breaks strict JSON parsing. This keeps semantics while repairing formatting.
+    """
+    escaped_chars: list[str] = []
+    in_string = False
+    is_escaped = False
+    replacements = {
+        "\b": "\\b",
+        "\f": "\\f",
+        "\n": "\\n",
+        "\r": "\\r",
+        "\t": "\\t",
+    }
+
+    for char in value:
+        if in_string:
+            if is_escaped:
+                escaped_chars.append(char)
+                is_escaped = False
+                continue
+            if char == "\\":
+                escaped_chars.append(char)
+                is_escaped = True
+                continue
+            if char == '"':
+                escaped_chars.append(char)
+                in_string = False
+                continue
+            if ord(char) < 0x20:
+                escaped_chars.append(replacements.get(char, f"\\u{ord(char):04x}"))
+                continue
+            escaped_chars.append(char)
+            continue
+
+        escaped_chars.append(char)
+        if char == '"':
+            in_string = True
+
+    return "".join(escaped_chars)

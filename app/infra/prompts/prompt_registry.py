@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
 from app.core.config import settings
 
@@ -28,7 +30,47 @@ class PromptTemplate:
 
     def render(self, **kwargs: str) -> tuple[str, str]:
         """Render both prompt sections with string formatting context."""
-        return self.system_template.format(**kwargs), self.user_template.format(**kwargs)
+        return (
+            _render_template(
+                template=self.system_template,
+                kwargs=kwargs,
+                prompt_key=self.prompt_key,
+                prompt_version=self.prompt_version,
+            ),
+            _render_template(
+                template=self.user_template,
+                kwargs=kwargs,
+                prompt_key=self.prompt_key,
+                prompt_version=self.prompt_version,
+            ),
+        )
+
+
+_PLACEHOLDER_PATTERN = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
+
+
+def _render_template(
+    *,
+    template: str,
+    kwargs: dict[str, str],
+    prompt_key: str,
+    prompt_version: str,
+) -> str:
+    """Render `{placeholder}` tokens while keeping literal braces unchanged."""
+
+    def _replace(match: re.Match[str]) -> str:
+        key = match.group(1)
+        if key not in kwargs:
+            raise PromptRegistryError(
+                code="invalid_prompt_template",
+                message=(
+                    "Missing render value for placeholder "
+                    f"'{key}' in prompt key={prompt_key}, version={prompt_version}"
+                ),
+            )
+        return str(kwargs[key])
+
+    return _PLACEHOLDER_PATTERN.sub(_replace, template)
 
 
 class PromptRegistry:

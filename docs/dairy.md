@@ -456,3 +456,17 @@ updated communication prompt templates by adding external versioned files `app/p
 Test: N/A (prompt content update only; no runtime code path changed).
 
 ---
+### 2026-03-16T13:17:38+11:00 - 23 Add Prompt and Model Version Registry
+
+failure caught while generating communication assets with external prompt templates: `PromptTemplate.render` raised `KeyError: '"content"'` when prompt text contained literal JSON braces (for example `{"content": string}`). Fixed prompt rendering to replace only `{placeholder}` tokens via regex, preserving literal braces, and added regression tests for JSON-brace safety plus missing-placeholder stable errors.
+
+Test: `source .venv/bin/activate && pytest -q tests/test_prompt_registry.py tests/test_communication_assets_api.py` -> 9 passed.
+
+---
+### 2026-03-16T13:30:15+11:00 - 23 Add Prompt and Model Version Registry
+
+failure caught during communication generation with Ollama: response contained invalid raw control characters in JSON string values, causing `json.decoder.JSONDecodeError: Invalid control character` and fallback content. Fixed Ollama JSON parsing by enforcing `format: json` request mode and adding control-character repair fallback in `_extract_json_payload`, then added regression coverage for raw newline-in-string responses.
+
+Test: `source .venv/bin/activate && pytest -q tests/test_llm_client_integration.py tests/test_communication_assets_api.py` -> 18 passed.
+
+---

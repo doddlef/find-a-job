@@ -1,4 +1,7 @@
 """Communication asset generation service."""
+import logging
+
+from fastapi import logger
 
 from app.domain.models.generation_metadata import GenerationMetadata
 from app.domain.models.job_description import JobDescriptionAnalysis
@@ -39,6 +42,7 @@ class CommunicationService:
         """Generate cover letter plus prompt/model trace metadata."""
         if self._llm_client is not None:
             try:
+                logging.info("---- Generating cover letter with LLM ----")
                 return self._generate_with_llm(
                     asset_type="cover_letter",
                     company_name=company_name,
@@ -47,6 +51,7 @@ class CommunicationService:
                     jd_analysis=jd_analysis,
                 )
             except Exception:
+                logging.exception("---- LLM generation failed ----")
                 pass
         return (
             self._cover_letter_fallback(company_name, target_role, resume_text, jd_analysis),
@@ -123,8 +128,10 @@ class CommunicationService:
             resume_text=resume_text or "",
             jd_analysis_json=jd_json,
         )
+        logging.info(f"---- LLM prompt:\n {system_prompt} \n LLM user prompt:\n {user_prompt} ----")
         payload = self._llm_client.generate_json(system_prompt=system_prompt, user_prompt=user_prompt)
         content = payload.get("content")
+        logging.info("---- LLM response:\n{content} ----")
         if not isinstance(content, str) or not content.strip():
             raise ValueError("invalid communication content")
         return (
